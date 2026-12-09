@@ -1,0 +1,656 @@
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  type CorridorMission,
+  type DonationListing,
+  type FoodCategory,
+  INITIAL_LISTINGS,
+  INITIAL_MISSION,
+  INITIAL_VOLUNTEER,
+  NIMAL_DEFAULT_DRAFT,
+  type StorageType,
+  type VolunteerProfile,
+} from '../data/corridorData';
+import { type Lang } from '../data/i18n';
+import { calculateFreshnessWindow, selectActiveRecipientHub } from '../engine/aiRules';
+
+export type EvaluatorRole = 'donor' | 'volunteer' | 'kitchen';
+export type ScreenId = 1 | 2 | 3 | 4 | 5 | 6;
+
+export interface DonorDraft {
+  title: string;
+  category: FoodCategory;
+  storage: StorageType;
+  weightKg: number;
+  estimatedMeals: number;
+  elapsedMinutes: number;
+  shortenedMinutes: number;
+  heldWarmSince: string;
+  halalCertified: boolean;
+  allergensConfirmed: boolean;
+  activePresetId: string | null;
+  voiceTranscript: string | null;
+}
+
+export interface KitchenSmsMessage {
+  id: string;
+  sender: 'ayu' | 'fathima';
+  time: string;
+  tag?: 'AI-3 ESTIMATED' | 'CONFIRMED DISPATCH' | 'REROUTED' | 'VERIFIED';
+  text: string;
+  hasVoiceNote?: boolean;
+  voiceDuration?: string;
+}
+
+export interface OfflineQueueItem {
+  id: string;
+  label: string;
+  timestamp: string;
+  payloadSummary: string;
+}
+
+export interface PersistedAyuState {
+  lang: Lang;
+  role: EvaluatorRole;
+  screen: ScreenId;
+  offlineMode: boolean;
+  clockOffsetMinutes: number;
+  listings: DonationListing[];
+  donorDraft: DonorDraft;
+  donorPublishedId: string | null;
+  activeClaimId: string | null;
+  claimHoldSeconds: number;
+  handoffCompletedId: string | null;
+  kitchenConfirmedId: string | null;
+  kitchenMessages: KitchenSmsMessage[];
+  volunteer: VolunteerProfile;
+  mission: CorridorMission;
+  offlineQueue: OfflineQueueItem[];
+  lastStressNotice: string | null;
+}
+
+const STORAGE_KEY = 'ayu_prototype_state_v1';
+
+function createInitialDraft(): DonorDraft {
+  return {
+    title: NIMAL_DEFAULT_DRAFT.title,
+    category: NIMAL_DEFAULT_DRAFT.category,
+    storage: NIMAL_DEFAULT_DRAFT.storage,
+    weightKg: NIMAL_DEFAULT_DRAFT.weightKg,
+    estimatedMeals: NIMAL_DEFAULT_DRAFT.estimatedMeals,
+    elapsedMinutes: NIMAL_DEFAULT_DRAFT.elapsedMinutes,
+    shortenedMinutes: 0,
+    heldWarmSince: NIMAL_DEFAULT_DRAFT.heldWarmSince,
+    halalCertified: NIMAL_DEFAULT_DRAFT.halalCertified,
+    allergensConfirmed: NIMAL_DEFAULT_DRAFT.allergensConfirmed,
+    activePresetId: 'preset-rice-curry-photo',
+    voiceTranscript: null,
+  };
+}
+
+function createInitialKitchenMessages(): KitchenSmsMessage[] {
+  return [
+    {
+      id: 'sms-1',
+      sender: 'ayu',
+      time: '4:00 pm',
+      tag: 'AI-3 ESTIMATED',
+      text: 'AYU Forecast (Estimated · Not Confirmed): Nugegoda corridor likely has ~18–25 hot rice & curry meals tonight around 7:15 pm. No prep needed yet — we will text once a rider confirms pickup.',
+      hasVoiceNote: true,
+      voiceDuration: '0:12 (සිං / தமி)',
+    },
+  ];
+}
+
+function createInitialState(): PersistedAyuState {
+  return {
+    lang: 'en',
+    role: 'donor',
+    screen: 1,
+    offlineMode: false,
+    clockOffsetMinutes: 0,
+    listings: INITIAL_LISTINGS,
+    donorDraft: createInitialDraft(),
+    donorPublishedId: null,
+    activeClaimId: null,
+    claimHoldSeconds: 600, // 10:00 soft-claim hold
+    handoffCompletedId: null,
+    kitchenConfirmedId: null,
+    kitchenMessages: createInitialKitchenMessages(),
+    volunteer: INITIAL_VOLUNTEER,
+    mission: INITIAL_MISSION,
+    offlineQueue: [],
+    lastStressNotice: null,
+  };
+}
+
+function loadState(): PersistedAyuState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return createInitialState();
+    const parsed = JSON.parse(raw) as PersistedAyuState;
+    if (!parsed || !Array.isArray(parsed.listings)) return createInitialState();
+    return parsed;
+  } catch {
+    return createInitialState();
+  }
+}
+
+interface AyuContextValue {
+  state: PersistedAyuState;
+  setLang: (lang: Lang) => void;
+  setRole: (role: EvaluatorRole) => void;
+  setScreen: (screen: ScreenId) => void;
+  updateDonorDraft: (patch: Partial<DonorDraft>) => void;
+  shortenDonorDraftWindow: (minutes?: number) => void;
+  publishDonorListing: () => boolean;
+  softClaimListing: (listingId: string) => void;
+  releaseSoftClaim: () => void;
+  proceedToHandoff: () => void;
+  completeHandoff: (params: {
+    trayPhotoCaptured: boolean;
+    conditionSealed: boolean;
+    conditionTempOk: boolean;
+    method: 'qr' | 'pin';
+  }) => void;
+  submitKitchenReply: (replyText: string, optionalNote?: string) => {
+    accepted: boolean;
+    message: string;
+  };
+  toggleRestWeek: () => void;
+  // Evaluator Stress Controls
+  toggleOfflineMode: () => void;
+  syncOfflineQueueNow: () => void;
+  triggerFlagUnsafeStress: () => void;
+  triggerFastForwardClock: (minutes?: number) => void;
+  clearStressNotice: () => void;
+  resetDemo: () => void;
+}
+
+const AyuContext = createContext<AyuContextValue | null>(null);
+
+export const AyuProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [state, setState] = useState<PersistedAyuState>(loadState);
+
+  // Sync state to localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // Ignore storage quota errors in restricted frames
+    }
+  }, [state]);
+
+  // Live 1-second tick for 10:00 Soft-Claim hold timer on Screen 3
+  useEffect(() => {
+    if (!state.activeClaimId || state.screen !== 3) return;
+    const timer = window.setInterval(() => {
+      setState((prev) => {
+        if (!prev.activeClaimId || prev.claimHoldSeconds <= 0) return prev;
+        return { ...prev, claimHoldSeconds: prev.claimHoldSeconds - 1 };
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [state.activeClaimId, state.screen]);
+
+  const setLang = (lang: Lang) => setState((prev) => ({ ...prev, lang }));
+
+  const setScreen = (screen: ScreenId) => {
+    const inferredRole: EvaluatorRole =
+      screen === 1 ? 'donor' : screen === 5 ? 'kitchen' : 'volunteer';
+    setState((prev) => ({ ...prev, screen, role: inferredRole }));
+  };
+
+  const setRole = (role: EvaluatorRole) => {
+    setState((prev) => {
+      let targetScreen: ScreenId = prev.screen;
+      if (role === 'donor') {
+        targetScreen = 1;
+      } else if (role === 'kitchen') {
+        targetScreen = 5;
+      } else {
+        // Volunteer: route to active step in flow
+        if (prev.kitchenConfirmedId) {
+          targetScreen = 6;
+        } else if (prev.activeClaimId) {
+          targetScreen = prev.screen === 4 ? 4 : 3;
+        } else {
+          targetScreen = 2;
+        }
+      }
+      return { ...prev, role, screen: targetScreen };
+    });
+  };
+
+  const updateDonorDraft = (patch: Partial<DonorDraft>) => {
+    setState((prev) => ({
+      ...prev,
+      donorDraft: { ...prev.donorDraft, ...patch },
+    }));
+  };
+
+  const shortenDonorDraftWindow = (minutes = 30) => {
+    setState((prev) => ({
+      ...prev,
+      donorDraft: {
+        ...prev.donorDraft,
+        shortenedMinutes: prev.donorDraft.shortenedMinutes + Math.max(0, minutes),
+      },
+    }));
+  };
+
+  const publishDonorListing = (): boolean => {
+    const draft = state.donorDraft;
+    const freshness = calculateFreshnessWindow({
+      category: draft.category,
+      storage: draft.storage,
+      elapsedMinutes: draft.elapsedMinutes,
+      shortenedMinutes: draft.shortenedMinutes,
+      clockOffsetMinutes: state.clockOffsetMinutes,
+    });
+
+    if (freshness.isExpired || !draft.halalCertified || !draft.allergensConfirmed) {
+      return false;
+    }
+
+    const newId = 'listing-nimal-primary';
+    const newListing: DonationListing = {
+      id: newId,
+      donorName: NIMAL_DEFAULT_DRAFT.donorName,
+      businessName: NIMAL_DEFAULT_DRAFT.businessName,
+      area: NIMAL_DEFAULT_DRAFT.area,
+      title: draft.title,
+      category: draft.category,
+      storage: draft.storage,
+      weightKg: draft.weightKg,
+      estimatedMeals: draft.estimatedMeals,
+      distanceKm: NIMAL_DEFAULT_DRAFT.distanceKm,
+      elapsedMinutes: draft.elapsedMinutes,
+      shortenedMinutes: draft.shortenedMinutes,
+      heldWarmSince: draft.heldWarmSince,
+      halalCertified: draft.halalCertified,
+      allergensConfirmed: draft.allergensConfirmed,
+      coldBagRecommended: draft.category !== 'dry_bakery',
+      pickupGate: NIMAL_DEFAULT_DRAFT.pickupGate,
+      contactPhone: NIMAL_DEFAULT_DRAFT.contactPhone,
+      backupPin: NIMAL_DEFAULT_DRAFT.backupPin,
+      status: 'open',
+      isPrimaryDonor: true,
+      handlingChecks: {
+        cookedWithinWindow: `Prepared today · held warm since ${draft.heldWarmSince}`,
+        holdingTemp:
+          draft.storage === 'hot'
+            ? 'Held hot >60°C in covered stainless steel trays'
+            : draft.storage === 'chilled'
+            ? 'Chilled <5°C in commercial cooler'
+            : 'Ambient room temp (30°C Colombo — shortened window applied)',
+        packaging: '3 food-grade sealed trays, ready for scooter thermal bag',
+        dietaryAndAllergens: 'Halal-certified kitchen · Allergens declared by donor',
+      },
+    };
+
+    setState((prev) => {
+      const others = prev.listings.filter((l) => l.id !== newId);
+      return {
+        ...prev,
+        listings: [newListing, ...others],
+        donorPublishedId: newId,
+        lastStressNotice: null,
+      };
+    });
+    return true;
+  };
+
+  const softClaimListing = (listingId: string) => {
+    setState((prev) => ({
+      ...prev,
+      activeClaimId: listingId,
+      claimHoldSeconds: 600,
+      role: 'volunteer',
+      screen: 3,
+      listings: prev.listings.map((l) =>
+        l.id === listingId ? { ...l, status: 'claimed' } : l
+      ),
+    }));
+  };
+
+  const releaseSoftClaim = () => {
+    setState((prev) => {
+      if (!prev.activeClaimId) return prev;
+      return {
+        ...prev,
+        activeClaimId: null,
+        claimHoldSeconds: 600,
+        screen: 2,
+        listings: prev.listings.map((l) =>
+          l.id === prev.activeClaimId ? { ...l, status: 'open' } : l
+        ),
+      };
+    });
+  };
+
+  const proceedToHandoff = () => {
+    setState((prev) => ({ ...prev, role: 'volunteer', screen: 4 }));
+  };
+
+  const completeHandoff = (params: {
+    trayPhotoCaptured: boolean;
+    conditionSealed: boolean;
+    conditionTempOk: boolean;
+    method: 'qr' | 'pin';
+  }) => {
+    setState((prev) => {
+      const targetId = prev.activeClaimId || prev.donorPublishedId || prev.listings[0]?.id;
+      const target = prev.listings.find((l) => l.id === targetId);
+      if (!target) return prev;
+
+      const freshness = calculateFreshnessWindow({
+        category: target.category,
+        storage: target.storage,
+        elapsedMinutes: target.elapsedMinutes,
+        shortenedMinutes: target.shortenedMinutes,
+        clockOffsetMinutes: prev.clockOffsetMinutes,
+        baseRemainingOverride: target.baseRemainingOverride,
+      });
+
+      const hubSelection = selectActiveRecipientHub(freshness.remainingMinutes);
+      const savedOffline = prev.offlineMode;
+
+      const dispatchMsg: KitchenSmsMessage = {
+        id: `sms-dispatch-${Date.now()}`,
+        sender: 'ayu',
+        time: '7:15 pm',
+        tag: hubSelection.isRerouted ? 'REROUTED' : 'CONFIRMED DISPATCH',
+        text: hubSelection.isRerouted
+          ? `URGENT RE-ROUTE: ${target.weightKg} kg (~${target.estimatedMeals} meals) ${target.title} from ${target.businessName} picked up by Tharindu (scooter). Redirected to ${hubSelection.hub.hubName} (0.9 km nearer, ${freshness.remainingMinutes}m window left). Reply YES ${target.estimatedMeals} on arrival.`
+          : `Confirmed Dispatch: Tharindu (scooter) just verified pickup of ${target.weightKg} kg (~${target.estimatedMeals} meals) ${target.title} from ${target.businessName} via ${params.method.toUpperCase()}. ETA 12 mins to ${hubSelection.hub.hubName}. Reply "YES ${target.estimatedMeals}" once trays arrive safely.`,
+      };
+
+      const newQueue = savedOffline
+        ? [
+            ...prev.offlineQueue,
+            {
+              id: `q-${Date.now()}`,
+              label: `Handoff ${params.method.toUpperCase()} · ${target.businessName}`,
+              timestamp: '7:15 pm',
+              payloadSummary: `${target.weightKg} kg · PIN ${target.backupPin} · Sealed & Safe Temp`,
+            },
+          ]
+        : prev.offlineQueue;
+
+      return {
+        ...prev,
+        handoffCompletedId: target.id,
+        activeClaimId: null,
+        offlineQueue: newQueue,
+        listings: prev.listings.map((l) =>
+          l.id === target.id
+            ? {
+                ...l,
+                status: 'picked_up',
+                trayPhotoCaptured: params.trayPhotoCaptured,
+                conditionSealed: params.conditionSealed,
+                conditionTempOk: params.conditionTempOk,
+                handoffMethod: params.method,
+                handoffSyncedOffline: savedOffline,
+              }
+            : l
+        ),
+        kitchenMessages: [...prev.kitchenMessages, dispatchMsg],
+      };
+    });
+  };
+
+  const submitKitchenReply = (
+    replyText: string,
+    optionalNote?: string
+  ): { accepted: boolean; message: string } => {
+    const trimmed = replyText.trim();
+    const match = trimmed.match(/^yes\s+(\d+)/i);
+    if (!match) {
+      return {
+        accepted: false,
+        message: 'Reply with "YES 22" (YES followed by meal count) to verify delivery.',
+      };
+    }
+
+    const confirmedCount = Math.max(1, parseInt(match[1], 10));
+
+    setState((prev) => {
+      const targetId =
+        prev.handoffCompletedId ||
+        prev.donorPublishedId ||
+        prev.listings.find((l) => l.status === 'picked_up')?.id ||
+        prev.listings[0]?.id;
+
+      const target = prev.listings.find((l) => l.id === targetId);
+      const alreadyConfirmed = prev.kitchenConfirmedId === targetId;
+
+      const freshness = target
+        ? calculateFreshnessWindow({
+            category: target.category,
+            storage: target.storage,
+            elapsedMinutes: target.elapsedMinutes,
+            shortenedMinutes: target.shortenedMinutes,
+            clockOffsetMinutes: prev.clockOffsetMinutes,
+            baseRemainingOverride: target.baseRemainingOverride,
+          })
+        : null;
+
+      // Blueprint Screen 6 example: 22m Before Window Closed (or live remaining if smaller)
+      const minsBeforeClose = freshness
+        ? Math.max(1, Math.min(freshness.remainingMinutes, 22))
+        : 22;
+
+      const kitchenNote =
+        optionalNote?.trim() ||
+        'Warm trays arrived sealed and right on time for evening service. Thank you!';
+
+      const fathimaReply: KitchenSmsMessage = {
+        id: `sms-fathima-${Date.now()}`,
+        sender: 'fathima',
+        time: '7:32 pm',
+        text: trimmed.toUpperCase(),
+      };
+
+      const ayuAck: KitchenSmsMessage = {
+        id: `sms-ack-${Date.now() + 1}`,
+        sender: 'ayu',
+        time: '7:32 pm',
+        tag: 'VERIFIED',
+        text: `Thank you Fathima! ${confirmedCount} meals verified on the Dignity-Safe Impact Ledger (zero recipient photos). Corridor mission updated to ${
+          prev.mission.currentMeals + (alreadyConfirmed ? 0 : confirmedCount)
+        }/${prev.mission.targetMeals} meals.`,
+      };
+
+      return {
+        ...prev,
+        kitchenConfirmedId: targetId ?? 'confirmed',
+        kitchenMessages: [...prev.kitchenMessages, fathimaReply, ayuAck],
+        listings: prev.listings.map((l) =>
+          l.id === targetId
+            ? {
+                ...l,
+                status: 'delivered',
+                confirmedMeals: confirmedCount,
+                minutesBeforeCloseAtDelivery: minsBeforeClose,
+                kitchenNote,
+              }
+            : l
+        ),
+        mission: alreadyConfirmed
+          ? prev.mission
+          : {
+              ...prev.mission,
+              currentMeals: prev.mission.currentMeals + confirmedCount,
+            },
+        volunteer: alreadyConfirmed
+          ? prev.volunteer
+          : {
+              ...prev.volunteer,
+              completedRescues: prev.volunteer.completedRescues + 1,
+              weeklyStreak: prev.volunteer.weeklyStreak + 1,
+              reliabilityScore: Math.min(100, prev.volunteer.reliabilityScore + 1),
+              verifiedHoursThisMonth: Number(
+                (prev.volunteer.verifiedHoursThisMonth + 40 / 60).toFixed(2)
+              ),
+            },
+      };
+    });
+
+    return {
+      accepted: true,
+      message: `${confirmedCount} meals verified! Impact Ledger and Corridor Mission updated.`,
+    };
+  };
+
+  const toggleRestWeek = () => {
+    setState((prev) => ({
+      ...prev,
+      volunteer: {
+        ...prev.volunteer,
+        restWeekUsed: !prev.volunteer.restWeekUsed,
+      },
+    }));
+  };
+
+  const toggleOfflineMode = () => {
+    setState((prev) => {
+      const nextOffline = !prev.offlineMode;
+      return {
+        ...prev,
+        offlineMode: nextOffline,
+        lastStressNotice: nextOffline
+          ? 'Stress Test: Signal dropped. Offline caching & 4-digit PIN handoff active.'
+          : 'Signal restored. Ready to sync queued handoffs.',
+      };
+    });
+  };
+
+  const syncOfflineQueueNow = () => {
+    setState((prev) => ({
+      ...prev,
+      offlineMode: false,
+      offlineQueue: [],
+      listings: prev.listings.map((l) =>
+        l.handoffSyncedOffline ? { ...l, handoffSyncedOffline: false } : l
+      ),
+      lastStressNotice: 'All offline handoff records synced to the AYU Trust Chain.',
+    }));
+  };
+
+  const triggerFlagUnsafeStress = () => {
+    setState((prev) => {
+      const nextShorten = prev.donorDraft.shortenedMinutes + 30;
+      const preview = calculateFreshnessWindow({
+        category: prev.donorDraft.category,
+        storage: prev.donorDraft.storage,
+        elapsedMinutes: prev.donorDraft.elapsedMinutes,
+        shortenedMinutes: nextShorten,
+        clockOffsetMinutes: prev.clockOffsetMinutes,
+      });
+
+      return {
+        ...prev,
+        role: 'donor',
+        screen: 1,
+        donorDraft: {
+          ...prev.donorDraft,
+          shortenedMinutes: nextShorten,
+        },
+        lastStressNotice: preview.isExpired
+          ? 'AI-1 Safety Cutoff Triggered: 0 min left — publishing is now blocked!'
+          : `AI-1 Safety Trim Applied (-30m): ${preview.remainingMinutes} min remaining on Donor screen.`,
+      };
+    });
+  };
+
+  const triggerFastForwardClock = (minutes = 30) => {
+    setState((prev) => {
+      const nextOffset = prev.clockOffsetMinutes + minutes;
+
+      // Check if an active claim / handoff is now at risk or expired
+      const activeId = prev.activeClaimId || prev.handoffCompletedId || prev.donorPublishedId;
+      const activeListing = prev.listings.find((l) => l.id === activeId);
+      let notice = `Clock fast-forwarded +${minutes}m (total +${nextOffset}m).`;
+
+      if (activeListing) {
+        const fresh = calculateFreshnessWindow({
+          category: activeListing.category,
+          storage: activeListing.storage,
+          elapsedMinutes: activeListing.elapsedMinutes,
+          shortenedMinutes: activeListing.shortenedMinutes,
+          clockOffsetMinutes: nextOffset,
+          baseRemainingOverride: activeListing.baseRemainingOverride,
+        });
+
+        if (fresh.isExpired) {
+          notice = `Clock +${minutes}m: "${activeListing.businessName}" hit 0 min and auto-expired for food safety.`;
+        } else {
+          const hubInfo = selectActiveRecipientHub(fresh.remainingMinutes);
+          if (hubInfo.isRerouted) {
+            notice = `Clock +${minutes}m (${fresh.remainingMinutes}m left): Auto re-routed to Ratmalana Elders' Kitchen (0.9 km nearer)!`;
+          }
+        }
+      }
+
+      return {
+        ...prev,
+        clockOffsetMinutes: nextOffset,
+        listings: prev.listings.map((l) => {
+          if (l.status === 'delivered') return l;
+          const fresh = calculateFreshnessWindow({
+            category: l.category,
+            storage: l.storage,
+            elapsedMinutes: l.elapsedMinutes,
+            shortenedMinutes: l.shortenedMinutes,
+            clockOffsetMinutes: nextOffset,
+            baseRemainingOverride: l.baseRemainingOverride,
+          });
+          return fresh.isExpired ? { ...l, status: 'expired' } : l;
+        }),
+        lastStressNotice: notice,
+      };
+    });
+  };
+
+  const clearStressNotice = () =>
+    setState((prev) => ({ ...prev, lastStressNotice: null }));
+
+  const resetDemo = () => {
+    localStorage.removeItem(STORAGE_KEY);
+    setState(createInitialState());
+  };
+
+  const value = useMemo<AyuContextValue>(
+    () => ({
+      state,
+      setLang,
+      setRole,
+      setScreen,
+      updateDonorDraft,
+      shortenDonorDraftWindow,
+      publishDonorListing,
+      softClaimListing,
+      releaseSoftClaim,
+      proceedToHandoff,
+      completeHandoff,
+      submitKitchenReply,
+      toggleRestWeek,
+      toggleOfflineMode,
+      syncOfflineQueueNow,
+      triggerFlagUnsafeStress,
+      triggerFastForwardClock,
+      clearStressNotice,
+      resetDemo,
+    }),
+    [state]
+  );
+
+  return <AyuContext.Provider value={value}>{children}</AyuContext.Provider>;
+};
+
+export function useAyuStore(): AyuContextValue {
+  const ctx = useContext(AyuContext);
+  if (!ctx) throw new Error('useAyuStore must be used inside AyuProvider');
+  return ctx;
+}

@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+@theme {
+  --color-safe: #14532D;        /* Deep Forest Green (9.2:1 on white) */
+  --color-safe-soft: #ECFDF5;   /* Mint Surface */
+  --color-warn: #B45309;        /* Warm Amber (<60 min) */
+  --color-warn-soft: #FEF3C7;   /* Soft Amber Surface */
+  --color-danger: #B91C1C;      /* Alert Red (<20 min / Unsafe) */
+  --color-danger-soft: #FEF2F2; /* Soft Red Surface */
+  --color-surface: #F8FAFC;     /* App Page Background */
+  --color-ink: #0F172A;         /* Primary Text */
+  --color-ink-muted: #475569;   /* Secondary Text */
+  --color-offline: #334155;     /* Offline Sync Banner */
+}
+
+body {
+  font-family: "Inter", "Noto Sans Sinhala", "Noto Sans Tamil", system-ui, sans-serif;
+  background-color: #E2E8F0;
+  color: #0F172A;
+  -webkit-font-smoothing: antialiased;
+}
+
+.countdown {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbar inside phone frame */
+.phone-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.phone-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.phone-scroll::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
