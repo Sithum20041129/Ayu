@@ -68,7 +68,7 @@ export interface PersistedAyuState {
   lastStressNotice: string | null;
 }
 
-const STORAGE_KEY = 'ayu_prototype_state_v1';
+const STORAGE_KEY = 'ayu_prototype_state_v2';
 
 function createInitialDraft(): DonorDraft {
   return {
@@ -80,8 +80,9 @@ function createInitialDraft(): DonorDraft {
     elapsedMinutes: NIMAL_DEFAULT_DRAFT.elapsedMinutes,
     shortenedMinutes: 0,
     heldWarmSince: NIMAL_DEFAULT_DRAFT.heldWarmSince,
-    halalCertified: NIMAL_DEFAULT_DRAFT.halalCertified,
-    allergensConfirmed: NIMAL_DEFAULT_DRAFT.allergensConfirmed,
+    // AI-4 Safety Guardrail: Never pre-tick halal or allergen confirmation; donor must actively confirm.
+    halalCertified: false,
+    allergensConfirmed: false,
     activePresetId: 'preset-rice-curry-photo',
     voiceTranscript: null,
   };
