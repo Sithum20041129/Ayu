@@ -11,17 +11,37 @@ export interface CopyDict {
   // Screen 1 - Donor
   s1Title: string;
   s1Subtitle: string;
-  s1QuickCapture: string;
+  s1SnapPhoto: string;
+  s1ChangePhoto: string;
+  s1HoldVoice: string;
+  s1ListeningVoice: string;
+  s1UploadAudio: string;
+  s1SampleLabel: string;
+  s1AiFilledTitle: string;
+  s1TapToEdit: string;
+  s1DescriptionLabel: string;
   s1FoodType: string;
+  s1VarietyLabel: string;
+  s1RiceVarietyLabel: string;
+  s1TraysLabel: string;
   s1StorageTemp: string;
-  s1WeightMeals: string;
+  s1CookedTimeLabel: string;
+  s1RequiredCheckTitle: string;
+  s1AiNeverGuesses: string;
+  s1HalalOpt: string;
+  s1NonHalalOpt: string;
+  s1DairyCoconutOpt: string;
+  s1NutsOpt: string;
+  s1NoAllergensOpt: string;
+  s1UnknownOpt: string;
   s1FreshnessWindow: string;
   s1ShortenBtn: string;
+  s1Shorten15Btn: string;
   s1AiGuardrailNote: string;
-  s1HalalCheck: string;
-  s1AllergenCheck: string;
   s1PublishCta: string;
+  s1UnlockHint: string;
   s1PublishedBadge: string;
+  s1SwitchVolunteer: string;
   s1BlockedExpired: string;
   // Food categories
   catRiceCurry: string;
@@ -71,26 +91,46 @@ export interface CopyDict {
 export const I18N: Record<Lang, CopyDict> = {
   en: {
     appTagline: 'Freshness Window Food Rescue',
-    s1Title: 'Post Surplus Window',
+    s1Title: 'Quick Post',
     s1Subtitle: 'Nimal · Nugegoda Rice & Curry House',
-    s1QuickCapture: '1-Tap AI Capture (Photo / 5s Voice)',
-    s1FoodType: 'Food Category',
-    s1StorageTemp: 'Storage Condition',
-    s1WeightMeals: 'Weight & Meals',
-    s1FreshnessWindow: 'AI-1 Freshness Window',
+    s1SnapPhoto: 'Tap to snap photo',
+    s1ChangePhoto: 'Retake',
+    s1HoldVoice: 'Voice note (5s)',
+    s1ListeningVoice: 'Listening (5s)...',
+    s1UploadAudio: 'Upload audio',
+    s1SampleLabel: 'Or try sample photo:',
+    s1AiFilledTitle: 'AI Auto-Filled',
+    s1TapToEdit: 'Tap to edit',
+    s1DescriptionLabel: 'Food description',
+    s1FoodType: 'Category',
+    s1VarietyLabel: 'Select variety',
+    s1RiceVarietyLabel: 'Select rice variety',
+    s1TraysLabel: 'Trays',
+    s1StorageTemp: 'Storage condition',
+    s1CookedTimeLabel: 'Cooked / held since',
+    s1RequiredCheckTitle: 'Required Donor Check',
+    s1AiNeverGuesses: 'AI never guesses',
+    s1HalalOpt: 'Halal-certified',
+    s1NonHalalOpt: 'Non-Halal',
+    s1DairyCoconutOpt: 'Dairy / Coconut',
+    s1NutsOpt: 'Contains Nuts',
+    s1NoAllergensOpt: 'No allergens',
+    s1UnknownOpt: 'Unknown (caution)',
+    s1FreshnessWindow: 'Freshness Window (AI-1)',
     s1ShortenBtn: 'Not sure? Shorten window (-30m)',
-    s1AiGuardrailNote: 'Safety rule: AI can only shorten, never extend a window.',
-    s1HalalCheck: 'Donor-confirmed: Halal-certified kitchen & separate utensils',
-    s1AllergenCheck: 'Donor-confirmed: Allergens declared (dairy/coconut/nuts checked)',
+    s1Shorten15Btn: '-15m',
+    s1AiGuardrailNote: 'AI can only shorten a window, never extend it.',
     s1PublishCta: 'Publish Window',
-    s1PublishedBadge: 'Window Live on Corridor Feed',
-    s1BlockedExpired: 'Window Closed — Unsafe to Publish (0 min left)',
-    catRiceCurry: 'Cooked Rice & Curry',
-    catDairySambol: 'Dairy / Coconut Sambol',
+    s1UnlockHint: 'Confirm Halal status and allergens above to publish',
+    s1PublishedBadge: 'Window live on corridor feed',
+    s1SwitchVolunteer: "Open Tharindu's Volunteer Feed",
+    s1BlockedExpired: 'Window closed — unsafe to publish (0m left)',
+    catRiceCurry: 'Rice & Curry',
+    catDairySambol: 'Dairy / Sambol',
     catDryBakery: 'Dry Bakery',
     storHot: 'Hot (>60°C)',
     storChilled: 'Chilled (<5°C)',
-    storAmbient: 'Ambient (30°C)',
+    storAmbient: 'Ambient (29°C)',
     s2Title: 'Active Rescue Windows',
     s2MissionLabel: 'Neighbourhood Mission',
     s2RankedHeader: 'AI-2 Top Matches for Scooter',
@@ -123,26 +163,46 @@ export const I18N: Record<Lang, CopyDict> = {
   },
   si: {
     appTagline: 'නැවුම් කාලසීමා ආහාර ගලවාගැනීම',
-    s1Title: 'අතිරික්ත ආහාර පළ කරන්න',
+    s1Title: 'ඉක්මන් පළ කිරීම',
     s1Subtitle: 'නිමල් · නුගේගොඩ බත් සහ ව්‍යංජන නිවස',
-    s1QuickCapture: 'එක්-තට්ටු AI ග්‍රහණය (ඡායාරූප / තත්.5 හඬ)',
+    s1SnapPhoto: 'ඡායාරූපයක් ගන්න',
+    s1ChangePhoto: 'නැවත ගන්න',
+    s1HoldVoice: 'හඬ සටහන (5s)',
+    s1ListeningVoice: 'සවන් දෙමින්...',
+    s1UploadAudio: 'හඬ ගොනුවක්',
+    s1SampleLabel: 'හෝ නියැදි ඡායාරූපයක්:',
+    s1AiFilledTitle: 'AI ස්වයං-පිරවුම',
+    s1TapToEdit: 'සංස්කරණයට තට්ටු කරන්න',
+    s1DescriptionLabel: 'ආහාර විස්තරය',
     s1FoodType: 'ආහාර වර්ගය',
+    s1VarietyLabel: 'ප්‍රභේදය තෝරන්න',
+    s1RiceVarietyLabel: 'සහල් වර්ගය තෝරන්න',
+    s1TraysLabel: 'තැටි ගණන',
     s1StorageTemp: 'ගබඩා තත්ත්වය',
-    s1WeightMeals: 'බර සහ ආහාර වේල්',
-    s1FreshnessWindow: 'AI-1 නැවුම් කාලසීමාව',
+    s1CookedTimeLabel: 'පිසූ වේලාව',
+    s1RequiredCheckTitle: 'දායකයාගේ අනිවාර්ය පරීක්ෂාව',
+    s1AiNeverGuesses: 'AI අනුමාන නොකරයි',
+    s1HalalOpt: 'හලාල් සහතික කළ',
+    s1NonHalalOpt: 'හලාල් නොවන',
+    s1DairyCoconutOpt: 'කිරි / පොල්',
+    s1NutsOpt: 'රටකජු / ඇට වර්ග',
+    s1NoAllergensOpt: 'අසාත්මිකතා නැත',
+    s1UnknownOpt: 'නොදනී (ප්‍රවේශම්)',
+    s1FreshnessWindow: 'නැවුම් කාලසීමාව (AI-1)',
     s1ShortenBtn: 'සැකයිද? කාලය අඩු කරන්න (-30m)',
-    s1AiGuardrailNote: 'ආරක්ෂක නීතිය: AI හට කාලය අඩු කළ හැකි මුත් දිගු කළ නොහැක.',
-    s1HalalCheck: 'දායකයා තහවුරු කළ: හලාල් සහතික කළ මුළුතැන්ගෙය',
-    s1AllergenCheck: 'දායකයා තහවුරු කළ: අසාත්මිකතා ද්‍රව්‍ය සඳහන් කර ඇත',
+    s1Shorten15Btn: '-15m',
+    s1AiGuardrailNote: 'AI හට කාලය අඩු කළ හැකි මුත් දිගු කළ නොහැක.',
     s1PublishCta: 'කාලසීමාව පළ කරන්න',
+    s1UnlockHint: 'පළ කිරීමට ඉහත හලාල් සහ අසාත්මිකතා තහවුරු කරන්න',
     s1PublishedBadge: 'කාලසීමාව සජීවීව පළ විය',
+    s1SwitchVolunteer: 'තරිඳුගේ ස්වේච්ඡා පුවරුව බලන්න',
     s1BlockedExpired: 'කාලය අවසන් — පළ කිරීම අවහිර කර ඇත (මිනි. 0)',
-    catRiceCurry: 'පිසූ බත් සහ ව්‍යංජන',
+    catRiceCurry: 'බත් සහ ව්‍යංජන',
     catDairySambol: 'කිරි / පොල් සම්බෝල',
-    catDryBakery: 'වියළි බේකරි ආහාර',
+    catDryBakery: 'වියළි බේකරි',
     storHot: 'උණුසුම් (>60°C)',
     storChilled: 'ශීත කළ (<5°C)',
-    storAmbient: 'සාමාන්‍ය (30°C)',
+    storAmbient: 'සාමාන්‍ය (29°C)',
     s2Title: 'සක්‍රීය ගලවාගැනීම්',
     s2MissionLabel: 'ප්‍රදේශයේ ඉලක්කය',
     s2RankedHeader: 'AI-2 ස්කූටරයට සුදුසුම ගැලපීම්',
@@ -175,26 +235,46 @@ export const I18N: Record<Lang, CopyDict> = {
   },
   ta: {
     appTagline: 'புத்துணர்ச்சி நேர உணவு மீட்பு',
-    s1Title: 'மிகை உணவை பதிவிடவும்',
+    s1Title: 'விரைவுப் பதிவு',
     s1Subtitle: 'நிமல் · நுகேகொட சாதம் & கறி உணவகம்',
-    s1QuickCapture: '1-தட்டு AI பதிவு (புகைப்படம் / 5வி குரல்)',
+    s1SnapPhoto: 'புகைப்படம் எடுக்க தட்டவும்',
+    s1ChangePhoto: 'மீண்டும் எடு',
+    s1HoldVoice: 'குரல் குறிப்பு (5வி)',
+    s1ListeningVoice: 'கேட்கிறது (5வி)...',
+    s1UploadAudio: 'ஆடியோ பதிவேற்று',
+    s1SampleLabel: 'மாதிரிப் படம்:',
+    s1AiFilledTitle: 'AI தானியங்கி நிரப்பல்',
+    s1TapToEdit: 'திருத்தத் தட்டவும்',
+    s1DescriptionLabel: 'உணவு விளக்கம்',
     s1FoodType: 'உணவு வகை',
+    s1VarietyLabel: 'வகையைத் தேர்ந்தெடு',
+    s1RiceVarietyLabel: 'அரிசி வகையைத் தேர்ந்தெடு',
+    s1TraysLabel: 'தட்டுகள்',
     s1StorageTemp: 'சேமிப்பு நிலை',
-    s1WeightMeals: 'எடை & உணவுப் பங்குகள்',
-    s1FreshnessWindow: 'AI-1 புத்துணர்ச்சி நேரம்',
+    s1CookedTimeLabel: 'சமைத்த நேரம்',
+    s1RequiredCheckTitle: 'நன்கொடையாளர் சரிபார்ப்பு',
+    s1AiNeverGuesses: 'AI ஊகிக்காது',
+    s1HalalOpt: 'ஹலால் சான்றிதழ்',
+    s1NonHalalOpt: 'ஹலால் அல்லாதது',
+    s1DairyCoconutOpt: 'பால் / தேங்காய்',
+    s1NutsOpt: 'கொட்டைகள் உள்ளன',
+    s1NoAllergensOpt: 'ஒவ்வாமை இல்லை',
+    s1UnknownOpt: 'தெரியாது (எச்சரிக்கை)',
+    s1FreshnessWindow: 'புத்துணர்ச்சி நேரம் (AI-1)',
     s1ShortenBtn: 'சந்தேகமா? நேரத்தைக் குறைக்கவும் (-30m)',
-    s1AiGuardrailNote: 'பாதுகாப்பு விதி: AI நேரத்தைக் குறைக்க மட்டுமே முடியும், நீட்டிக்க முடியாது.',
-    s1HalalCheck: 'நன்கொடையாளர் உறுதி: ஹலால் சான்றளிக்கப்பட்ட சமையலறை',
-    s1AllergenCheck: 'நன்கொடையாளர் உறுதி: ஒவ்வாமை பொருட்கள் சரிபார்க்கப்பட்டன',
+    s1Shorten15Btn: '-15m',
+    s1AiGuardrailNote: 'AI நேரத்தைக் குறைக்க மட்டுமே முடியும், நீட்டிக்க முடியாது.',
     s1PublishCta: 'நேரத்தை வெளியிடு',
+    s1UnlockHint: 'வெளியிட மேலே ஹலால் மற்றும் ஒவ்வாமையை உறுதிசெய்யவும்',
     s1PublishedBadge: 'பட்டியலில் நேரலையில் உள்ளது',
+    s1SwitchVolunteer: 'தரிந்துவின் தன்னார்வலர் பட்டியலைத் திற',
     s1BlockedExpired: 'நேரம் முடிந்தது — வெளியிட முடியாது (0 நிமிடம்)',
-    catRiceCurry: 'சமைத்த சாதம் & கறி',
-    catDairySambol: 'பால் / தேங்காய் சம்பல்',
+    catRiceCurry: 'சாதம் & கறி',
+    catDairySambol: 'பால் / சம்பல்',
     catDryBakery: 'உலர் பேக்கரி',
     storHot: 'சூடான (>60°C)',
     storChilled: 'குளிரூட்டப்பட்ட (<5°C)',
-    storAmbient: 'அறை வெப்பம் (30°C)',
+    storAmbient: 'அறை வெப்பம் (29°C)',
     s2Title: 'செயலில் உள்ள மீட்புகள்',
     s2MissionLabel: 'அண்டை இலக்கு',
     s2RankedHeader: 'AI-2 ஸ்கூட்டருக்கான சிறந்தவை',

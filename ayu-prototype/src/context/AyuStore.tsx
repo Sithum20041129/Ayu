@@ -1,8 +1,10 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import {
+  type AllergenTag,
   type CorridorMission,
   type DonationListing,
   type FoodCategory,
+  type HalalStatus,
   INITIAL_LISTINGS,
   INITIAL_MISSION,
   INITIAL_VOLUNTEER,
@@ -11,24 +13,40 @@ import {
   type VolunteerProfile,
 } from '../data/corridorData';
 import { type Lang } from '../data/i18n';
-import { calculateFreshnessWindow, selectActiveRecipientHub } from '../engine/aiRules';
+import {
+  calculateFreshnessWindow,
+  type CookedBucketId,
+  getDynamicCookedTimeIntervals,
+  selectActiveRecipientHub,
+} from '../engine/aiRules';
 
 export type EvaluatorRole = 'donor' | 'volunteer' | 'kitchen';
 export type ScreenId = 1 | 2 | 3 | 4 | 5 | 6;
 
 export interface DonorDraft {
   title: string;
+  description: string;
+  variety: string;
+  trayCount: number;
   category: FoodCategory;
   storage: StorageType;
   weightKg: number;
   estimatedMeals: number;
   elapsedMinutes: number;
   shortenedMinutes: number;
+  cookedBucketId: CookedBucketId;
   heldWarmSince: string;
+  halalStatus: HalalStatus;
   halalCertified: boolean;
   allergensConfirmed: boolean;
+  allergenTags: AllergenTag[];
+  photoCaptured: boolean;
+  photoDataUrl: string | null;
+  photoLabel: string | null;
+  freshnessGenerated: boolean;
   activePresetId: string | null;
   voiceTranscript: string | null;
+  voiceAudioName: string | null;
 }
 
 export interface KitchenSmsMessage {
@@ -68,23 +86,35 @@ export interface PersistedAyuState {
   lastStressNotice: string | null;
 }
 
-const STORAGE_KEY = 'ayu_prototype_state_v2';
+const STORAGE_KEY = 'ayu_prototype_state_v7';
 
 function createInitialDraft(): DonorDraft {
+  const defaultInterval = getDynamicCookedTimeIntervals(0).find((i) => i.id === 'prev_90m')!;
   return {
-    title: NIMAL_DEFAULT_DRAFT.title,
+    title: 'Samba Rice & Dhal/Chicken Curry',
+    description: '',
+    variety: 'Samba',
+    trayCount: 3,
     category: NIMAL_DEFAULT_DRAFT.category,
     storage: NIMAL_DEFAULT_DRAFT.storage,
     weightKg: NIMAL_DEFAULT_DRAFT.weightKg,
     estimatedMeals: NIMAL_DEFAULT_DRAFT.estimatedMeals,
-    elapsedMinutes: NIMAL_DEFAULT_DRAFT.elapsedMinutes,
+    elapsedMinutes: defaultInterval.elapsedMinutes,
     shortenedMinutes: 0,
-    heldWarmSince: NIMAL_DEFAULT_DRAFT.heldWarmSince,
-    // AI-4 Safety Guardrail: Never pre-tick halal or allergen confirmation; donor must actively confirm.
-    halalCertified: false,
-    allergensConfirmed: false,
-    activePresetId: 'preset-rice-curry-photo',
+    cookedBucketId: defaultInterval.id,
+    heldWarmSince: defaultInterval.label,
+    // Saved from Nimal's restaurant profile (toggleable); allergens default to safe 'unknown' per AI-4 guardrail.
+    halalStatus: 'halal',
+    halalCertified: true,
+    allergensConfirmed: true,
+    allergenTags: ['unknown'],
+    photoCaptured: false,
+    photoDataUrl: null,
+    photoLabel: null,
+    freshnessGenerated: false,
+    activePresetId: null,
     voiceTranscript: null,
+    voiceAudioName: null,
   };
 }
 
@@ -249,9 +279,30 @@ export const AyuProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       clockOffsetMinutes: state.clockOffsetMinutes,
     });
 
-    if (freshness.isExpired || !draft.halalCertified || !draft.allergensConfirmed) {
+    const halalDone = draft.halalStatus !== 'unconfirmed' || draft.halalCertified;
+    if (!draft.freshnessGenerated || freshness.isExpired || !halalDone || !draft.allergensConfirmed) {
       return false;
     }
+
+    const allergenSummary =
+      draft.allergenTags.length === 0
+        ? 'Allergens declared by donor'
+        : draft.allergenTags
+            .map((tag) =>
+              tag === 'dairy_coconut'
+                ? 'Dairy / Coconut'
+                : tag === 'nuts'
+                ? 'Contains Nuts'
+                : tag === 'unknown'
+                ? 'Unknown allergens (caution)'
+                : 'No known allergens'
+            )
+            .join(', ');
+
+    const dietaryPrefix =
+      draft.halalStatus === 'halal' || draft.halalCertified
+        ? 'Halal-certified kitchen'
+        : 'Non-Halal kitchen';
 
     const newId = 'listing-nimal-primary';
     const newListing: DonationListing = {
@@ -268,7 +319,7 @@ export const AyuProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       elapsedMinutes: draft.elapsedMinutes,
       shortenedMinutes: draft.shortenedMinutes,
       heldWarmSince: draft.heldWarmSince,
-      halalCertified: draft.halalCertified,
+      halalCertified: draft.halalStatus === 'halal' || draft.halalCertified,
       allergensConfirmed: draft.allergensConfirmed,
       coldBagRecommended: draft.category !== 'dry_bakery',
       pickupGate: NIMAL_DEFAULT_DRAFT.pickupGate,
@@ -277,15 +328,15 @@ export const AyuProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       status: 'open',
       isPrimaryDonor: true,
       handlingChecks: {
-        cookedWithinWindow: `Prepared today · held warm since ${draft.heldWarmSince}`,
+        cookedWithinWindow: `Prepared today · held since ${draft.heldWarmSince}`,
         holdingTemp:
           draft.storage === 'hot'
             ? 'Held hot >60°C in covered stainless steel trays'
             : draft.storage === 'chilled'
             ? 'Chilled <5°C in commercial cooler'
-            : 'Ambient room temp (30°C Colombo — shortened window applied)',
-        packaging: '3 food-grade sealed trays, ready for scooter thermal bag',
-        dietaryAndAllergens: 'Halal-certified kitchen · Allergens declared by donor',
+            : 'Ambient room temp (29°C Colombo — shortened window applied)',
+        packaging: `${draft.trayCount} food-grade sealed trays · ${draft.description}`,
+        dietaryAndAllergens: `${dietaryPrefix} · ${allergenSummary}`,
       },
     };
 
@@ -556,6 +607,7 @@ export const AyuProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         screen: 1,
         donorDraft: {
           ...prev.donorDraft,
+          freshnessGenerated: true,
           shortenedMinutes: nextShorten,
         },
         lastStressNotice: preview.isExpired

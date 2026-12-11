@@ -1,6 +1,46 @@
 export type FoodCategory = 'cooked_rice_curry' | 'dairy_sambol' | 'dry_bakery';
 export type StorageType = 'hot' | 'chilled' | 'ambient';
 export type ListingStatus = 'open' | 'claimed' | 'picked_up' | 'delivered' | 'expired';
+export type AllergenTag = 'dairy_coconut' | 'nuts' | 'none' | 'unknown';
+export type HalalStatus = 'unconfirmed' | 'halal' | 'non_halal';
+
+export interface VarietyOption {
+  id: string;
+  label: string;
+  titlePrefix: string;
+}
+
+export const CATEGORY_VARIETIES: Record<FoodCategory, VarietyOption[]> = {
+  cooked_rice_curry: [
+    { id: 'samba', label: 'Samba', titlePrefix: 'Samba Rice & Dhal/Chicken Curry' },
+    { id: 'rathu_kakulu', label: 'Rathu Kakulu', titlePrefix: 'Rathu Kakulu Rice & Curry' },
+    { id: 'sudu_kakulu', label: 'Sudu Kakulu', titlePrefix: 'Sudu Kakulu Rice & Curry' },
+    { id: 'yellow_fried', label: 'Yellow / Fried Rice', titlePrefix: 'Yellow Rice & Devilled Curry' },
+  ],
+  dairy_sambol: [
+    { id: 'pol_sambol', label: 'Pol Sambol & Hoppers', titlePrefix: 'String Hoppers & Pol Sambol' },
+    { id: 'kiribath', label: 'Kiribath (Milk Rice)', titlePrefix: 'Kiribath & Lunu Miris' },
+    { id: 'curd_dairy', label: 'Curd / Dairy Dessert', titlePrefix: 'Fresh Curd & Treacle Cups' },
+  ],
+  dry_bakery: [
+    { id: 'roast_paan', label: 'Roast Paan & Buns', titlePrefix: 'Roast Paan & Soft Tea Buns' },
+    { id: 'short_eats', label: 'Fish / Veg Short Eats', titlePrefix: 'Assorted Short Eats & Rolls' },
+    { id: 'dry_cake', label: 'Plain Cake / Biscuits', titlePrefix: 'Wrapped Sponge Cake Slices' },
+  ],
+};
+
+export interface CookedTimePreset {
+  id: string;
+  label: string;
+  elapsedMinutes: number;
+}
+
+export const COOKED_TIME_PRESETS: CookedTimePreset[] = [
+  { id: '530pm', label: '5:30 pm', elapsedMinutes: 135 },
+  { id: '600pm', label: '6:00 pm', elapsedMinutes: 105 },
+  { id: '630pm', label: '6:30 pm', elapsedMinutes: 75 },
+  { id: 'just_now', label: 'Just now', elapsedMinutes: 20 },
+];
 
 export interface FoodHandlingChecks {
   cookedWithinWindow: string;
@@ -78,8 +118,12 @@ export interface CorridorMission {
 export interface DonorCapturePreset {
   id: string;
   label: string;
+  shortLabel: string;
   type: 'photo' | 'voice';
   summary: string;
+  description: string;
+  variety: string;
+  trayCount: number;
   transcript?: string;
   title: string;
   category: FoodCategory;
@@ -94,23 +138,14 @@ export const PRIMARY_DONOR_PRESETS: DonorCapturePreset[] = [
   {
     id: 'preset-rice-curry-photo',
     label: 'Tray Photo: Rice & Dhal/Chicken Curry',
+    shortLabel: 'Rice & Curry',
     type: 'photo',
-    summary: 'Detected 3 covered hotel trays (~9.2 kg · ~22 meals)',
-    title: 'Cooked Rice & Dhal/Chicken Curry',
-    category: 'cooked_rice_curry',
-    storage: 'hot',
-    weightKg: 9.2,
-    estimatedMeals: 22,
-    elapsedMinutes: 135,
-    heldWarmSince: '5:30 pm',
-  },
-  {
-    id: 'preset-voice-si',
-    label: '5s Voice: "බත් සහ පරිප්පු 9kg, 5.30 ඉඳන් උණුසුම්ව"',
-    type: 'voice',
-    summary: 'Sinhala voice parsed → 9.2 kg cooked rice & curry, hot since 5:30 pm',
-    transcript: '"බත් සහ පරිප්පු කුකුළු මස් කිලෝ නවයයි, පහයි තිහේ ඉඳන් උණුසුම්ව තියෙන්නේ."',
-    title: 'Cooked Rice & Dhal/Chicken Curry',
+    summary: 'Detected 3 covered trays (~9.2 kg · ~22 meals)',
+    description:
+      '3 covered trays of hot Samba rice with dhal & chicken curry, freshly packed at closing.',
+    variety: 'Samba',
+    trayCount: 3,
+    title: 'Samba Rice & Dhal/Chicken Curry',
     category: 'cooked_rice_curry',
     storage: 'hot',
     weightKg: 9.2,
@@ -121,15 +156,57 @@ export const PRIMARY_DONOR_PRESETS: DonorCapturePreset[] = [
   {
     id: 'preset-sambol-photo',
     label: 'Tray Photo: Pol Sambol & String Hoppers',
+    shortLabel: 'Sambol & Hoppers',
     type: 'photo',
     summary: 'Detected coconut sambol tray (~4.8 kg · ~16 meals · strict window)',
-    title: 'String Hoppers & Coconut Sambol',
+    description:
+      '2 sealed trays of string hoppers with fresh pol sambol, kept covered at room temp.',
+    variety: 'Pol Sambol & Hoppers',
+    trayCount: 2,
+    title: 'String Hoppers & Pol Sambol',
     category: 'dairy_sambol',
     storage: 'ambient',
     weightKg: 4.8,
     estimatedMeals: 16,
     elapsedMinutes: 45,
-    heldWarmSince: '6:15 pm',
+    heldWarmSince: '6:30 pm',
+  },
+  {
+    id: 'preset-bakery-photo',
+    label: 'Tray Photo: Bakery Buns & Short Eats',
+    shortLabel: 'Bakery Trays',
+    type: 'photo',
+    summary: 'Detected dry bakery trays (~4.5 kg · ~18 portions)',
+    description:
+      '2 clean boxes of same-day roast paan, tea buns and veg rolls, sealed for transport.',
+    variety: 'Roast Paan & Buns',
+    trayCount: 2,
+    title: 'Roast Paan & Soft Tea Buns',
+    category: 'dry_bakery',
+    storage: 'ambient',
+    weightKg: 4.5,
+    estimatedMeals: 18,
+    elapsedMinutes: 90,
+    heldWarmSince: '6:00 pm',
+  },
+  {
+    id: 'preset-voice-si',
+    label: '5s Voice: "බත් සහ පරිප්පු 9kg, 5.30 ඉඳන් උණුසුම්ව"',
+    shortLabel: '5s Voice',
+    type: 'voice',
+    summary: 'Sinhala voice parsed → 3 trays Samba rice & curry, hot since 5:30 pm',
+    description:
+      '3 covered trays of hot Samba rice with dhal & chicken curry, held warm since 5:30 pm.',
+    variety: 'Samba',
+    trayCount: 3,
+    transcript: '"සම්බා බත්, පරිප්පු සහ කුකුළු මස් තැටි 3ක්, 5.30 ඉඳන් උණුසුම්ව තියෙන්නේ."',
+    title: 'Samba Rice & Dhal/Chicken Curry',
+    category: 'cooked_rice_curry',
+    storage: 'hot',
+    weightKg: 9.2,
+    estimatedMeals: 22,
+    elapsedMinutes: 135,
+    heldWarmSince: '5:30 pm',
   },
 ];
 

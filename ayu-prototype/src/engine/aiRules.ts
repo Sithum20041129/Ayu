@@ -230,3 +230,90 @@ export function formatSecondsToMMSS(totalSeconds: number): string {
   const secs = s % 60;
   return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
 }
+
+/**
+ * Shared deterministic corridor clock (starts at 7:05 pm + evaluator fast-forward offset).
+ * Both the PhoneFrame status bar and Screen 1 Cooked-Since intervals derive from this single source.
+ */
+export const CORRIDOR_BASE_MINUTES = 19 * 60 + 5; // 7:05 pm
+
+export function getCorridorClockMinutes(clockOffsetMinutes: number): number {
+  return CORRIDOR_BASE_MINUTES + Math.max(0, clockOffsetMinutes);
+}
+
+function normalizeDayMinutes(totalMinutes: number): number {
+  const mod = totalMinutes % 1440;
+  return mod < 0 ? mod + 1440 : mod;
+}
+
+export function formatClockTime(totalMinutes: number, uppercase = false): string {
+  const norm = normalizeDayMinutes(totalMinutes);
+  const hrs24 = Math.floor(norm / 60);
+  const mins = norm % 60;
+  const hrs12 = hrs24 % 12 || 12;
+  const ampm = hrs24 >= 12 ? (uppercase ? 'PM' : 'pm') : uppercase ? 'AM' : 'am';
+  return `${hrs12}:${mins.toString().padStart(2, '0')} ${ampm}`;
+}
+
+function formatClockRange(startMinutes: number, endMinutes: number): string {
+  const sNorm = normalizeDayMinutes(startMinutes);
+  const eNorm = normalizeDayMinutes(endMinutes);
+  const sHrs24 = Math.floor(sNorm / 60);
+  const eHrs24 = Math.floor(eNorm / 60);
+  const sAmPm = sHrs24 >= 12 ? 'pm' : 'am';
+  const eAmPm = eHrs24 >= 12 ? 'pm' : 'am';
+
+  const sTime = `${sHrs24 % 12 || 12}:${(sNorm % 60).toString().padStart(2, '0')}`;
+  const eTime = `${eHrs24 % 12 || 12}:${(eNorm % 60).toString().padStart(2, '0')}`;
+
+  if (sAmPm === eAmPm) {
+    return `${sTime} – ${eTime} ${eAmPm}`;
+  }
+  return `${sTime} ${sAmPm} – ${eTime} ${eAmPm}`;
+}
+
+export type CookedBucketId = 'recent' | 'prev_30m' | 'prev_90m' | 'older';
+
+export interface DynamicCookedInterval {
+  id: CookedBucketId;
+  label: string;
+  /** Conservative elapsed minutes (oldest edge of the interval) for AI-1 freshness math */
+  elapsedMinutes: number;
+  isConservativeEdge?: boolean;
+}
+
+/**
+ * Pure deterministic 30-minute rounded cooked-time intervals (no AI, no gaps, no overlaps).
+ * Anchors down to the nearest 30-minute boundary (e.g. 7:05 pm -> 7:00 pm) and partitions
+ * the timeline backwards cleanly into 3 bounded slices + 1 conservative older edge bucket.
+ */
+export function getDynamicCookedTimeIntervals(
+  clockOffsetMinutes: number
+): DynamicCookedInterval[] {
+  const nowMinutes = getCorridorClockMinutes(clockOffsetMinutes);
+  const anchor = Math.floor(nowMinutes / 30) * 30;
+
+  return [
+    {
+      id: 'recent',
+      label: `After ${formatClockTime(anchor)}`,
+      elapsedMinutes: Math.max(15, nowMinutes - anchor),
+    },
+    {
+      id: 'prev_30m',
+      label: formatClockRange(anchor - 30, anchor),
+      elapsedMinutes: nowMinutes - (anchor - 30),
+    },
+    {
+      id: 'prev_90m',
+      label: formatClockRange(anchor - 90, anchor - 30),
+      elapsedMinutes: nowMinutes - (anchor - 90),
+    },
+    {
+      id: 'older',
+      label: `Before ${formatClockTime(anchor - 90)}`,
+      elapsedMinutes: nowMinutes - (anchor - 150),
+      isConservativeEdge: true,
+    },
+  ];
+}

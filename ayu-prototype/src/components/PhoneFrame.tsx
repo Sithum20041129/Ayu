@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { type ScreenId, useAyuStore } from '../context/AyuStore';
 import { I18N, LANG_LABELS, type Lang } from '../data/i18n';
+import { formatClockTime, getCorridorClockMinutes } from '../engine/aiRules';
 import { OfflineBanner } from './OfflineBanner';
 
 interface PhoneFrameProps {
@@ -32,13 +33,8 @@ export const PhoneFrame: React.FC<PhoneFrameProps> = ({ children }) => {
     { id: 6, label: 'Impact', icon: <Award className="w-4 h-4" /> },
   ];
 
-  // Simulated local corridor clock (starts at 7:05 pm + fast-forward offset)
-  const baseMinutes = 19 * 60 + 5 + state.clockOffsetMinutes;
-  const hrs24 = Math.floor(baseMinutes / 60) % 24;
-  const mins = baseMinutes % 60;
-  const hrs12 = hrs24 % 12 || 12;
-  const ampm = hrs24 >= 12 ? 'PM' : 'AM';
-  const clockLabel = `${hrs12}:${mins.toString().padStart(2, '0')} ${ampm}`;
+  // Shared deterministic corridor clock (synced with Screen 1 cooked-time intervals)
+  const clockLabel = formatClockTime(getCorridorClockMinutes(state.clockOffsetMinutes), true);
 
   return (
     <div className="w-full flex-1 flex items-start sm:items-center justify-center sm:py-5 sm:px-4">
