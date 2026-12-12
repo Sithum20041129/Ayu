@@ -2,6 +2,7 @@ import React from 'react';
 import { AyuProvider, useAyuStore } from './context/AyuStore';
 import { EvaluatorBar } from './components/EvaluatorBar';
 import { PhoneFrame } from './components/PhoneFrame';
+import { Screen0VolunteerHome } from './screens/Screen0VolunteerHome';
 import { Screen1DonorPost } from './screens/Screen1DonorPost';
 import { Screen2WindowFeed } from './screens/Screen2WindowFeed';
 import { Screen3SoftClaim } from './screens/Screen3SoftClaim';
@@ -14,6 +15,8 @@ const AyuShell: React.FC = () => {
 
   const renderScreen = () => {
     switch (state.screen) {
+      case 0:
+        return <Screen0VolunteerHome />;
       case 1:
         return <Screen1DonorPost />;
       case 2:
@@ -32,7 +35,7 @@ const AyuShell: React.FC = () => {
   };
 
   return (
-    <div className="min-h-dvh flex flex-col bg-[#E2E8F0]">
+    <div className="min-h-dvh flex flex-col bg-[#EFE2D2]">
       <EvaluatorBar />
       <PhoneFrame>{renderScreen()}</PhoneFrame>
     </div>

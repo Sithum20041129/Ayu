@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   AlertTriangle,
+  CheckCircle2,
   ChevronDown,
   ChevronUp,
   Clock,
@@ -12,28 +13,18 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import { type EvaluatorRole, type ScreenId, useAyuStore } from '../context/AyuStore';
+import { type EvaluatorRole, useAyuStore } from '../context/AyuStore';
 
-const ROLE_BUTTONS: { id: EvaluatorRole; label: string; icon: React.ReactNode }[] = [
-  { id: 'donor', label: '1. Donor (Nimal)', icon: <Store className="w-3.5 h-3.5" /> },
-  { id: 'volunteer', label: '2. Volunteer (Tharindu)', icon: <Truck className="w-3.5 h-3.5" /> },
-  { id: 'kitchen', label: '3. Kitchen (Fathima)', icon: <Utensils className="w-3.5 h-3.5" /> },
-];
-
-const SCREEN_PILLS: { id: ScreenId; short: string }[] = [
-  { id: 1, short: 'S1 Post' },
-  { id: 2, short: 'S2 Feed' },
-  { id: 3, short: 'S3 Claim' },
-  { id: 4, short: 'S4 QR/PIN' },
-  { id: 5, short: 'S5 SMS' },
-  { id: 6, short: 'S6 Impact' },
+const ROLE_BUTTONS: { id: EvaluatorRole; label: string; sub: string; icon: React.ReactNode }[] = [
+  { id: 'donor', label: '1. Donor', sub: 'Nimal', icon: <Store className="w-3.5 h-3.5" /> },
+  { id: 'volunteer', label: '2. Volunteer', sub: 'Tharindu', icon: <Truck className="w-3.5 h-3.5" /> },
+  { id: 'kitchen', label: '3. Kitchen', sub: 'Fathima', icon: <Utensils className="w-3.5 h-3.5" /> },
 ];
 
 export const EvaluatorBar: React.FC = () => {
   const {
     state,
     setRole,
-    setScreen,
     toggleOfflineMode,
     triggerFlagUnsafeStress,
     triggerFastForwardClock,
@@ -43,43 +34,80 @@ export const EvaluatorBar: React.FC = () => {
 
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  // Live End-to-End Journey Status for Evaluators
+  const hasPosted = Boolean(state.donorPublishedId) || state.listings.some((l) => l.isPrimaryDonor);
+  const hasClaimed =
+    Boolean(state.activeClaimId) ||
+    state.listings.some((l) => l.status === 'claimed' || l.status === 'picked_up' || l.status === 'delivered');
+  const hasHandedOff =
+    Boolean(state.handoffCompletedId) ||
+    state.listings.some((l) => l.status === 'picked_up' || l.status === 'delivered');
+  const hasConfirmed =
+    Boolean(state.kitchenConfirmedId) || state.listings.some((l) => l.status === 'delivered');
+
+  const journeySteps = [
+    { label: 'Post', done: hasPosted },
+    { label: 'Claim', done: hasClaimed },
+    { label: 'Handoff', done: hasHandedOff },
+    { label: 'Confirm', done: hasConfirmed },
+  ];
+
   return (
-    <header className="w-full bg-slate-900 text-slate-100 border-b border-slate-700 shadow-md z-30">
-      <div className="max-w-5xl mx-auto px-3 py-2">
-        {/* Top Row: Brand + Mobile Collapse Toggle */}
+    <header className="w-full bg-hs-teal text-white shadow-sm z-30">
+      <div className="max-w-5xl mx-auto px-3.5 py-2.5">
+        {/* Top Row: Brand + Live Journey Progress + Reset */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="inline-flex items-center px-2 py-0.5 rounded bg-emerald-700 text-white text-[11px] font-bold tracking-wide uppercase">
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-hs-yellow text-hs-teal text-[11px] font-extrabold tracking-wide uppercase font-display shrink-0">
               NEXUS 2026
             </span>
-            <span className="text-xs sm:text-sm font-bold text-white truncate">
-              AYU Evaluator Demo Bar
-            </span>
-            <span className="hidden md:inline text-[11px] text-slate-400">
-              Zero-login · Shared localStorage state
+            <span className="text-xs sm:text-sm font-extrabold text-white truncate font-display">
+              AYU Phone Simulator
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          {/* Live End-to-End Journey Checklist (Desktop) */}
+          <div
+            className="hidden md:flex items-center gap-1.5 bg-white/10 px-3 py-1 rounded-full"
+            aria-label="Demo journey progress"
+          >
+            {journeySteps.map((js, idx) => (
+              <React.Fragment key={js.label}>
+                <span
+                  className={`inline-flex items-center gap-1 text-[11px] font-bold ${
+                    js.done ? 'text-hs-yellow' : 'text-white/55'
+                  }`}
+                >
+                  <CheckCircle2 className="w-3 h-3" />
+                  {js.label}
+                </span>
+                {idx < journeySteps.length - 1 && (
+                  <span className="text-white/25 text-[10px]">→</span>
+                )}
+              </React.Fragment>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
             {state.clockOffsetMinutes > 0 && (
-              <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-900/70 text-amber-200 border border-amber-700 countdown">
-                +{state.clockOffsetMinutes}m clock
+              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-hs-yellow/20 text-hs-yellow border border-hs-yellow/40 countdown">
+                +{state.clockOffsetMinutes}m
               </span>
             )}
             <button
               type="button"
               onClick={resetDemo}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-600 transition cursor-pointer"
-              title="Clear localStorage and reset corridor state"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition active:scale-95 cursor-pointer"
+              title="Reset the entire demo back to the start"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Reset Demo</span>
+              <span className="hidden sm:inline">Reset</span>
             </button>
             <button
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
-              className="sm:hidden inline-flex items-center gap-1 px-2 py-1.5 rounded-lg bg-slate-800 text-slate-200 text-xs font-semibold border border-slate-600"
-              aria-label="Toggle evaluator controls"
+              className="sm:hidden inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/15 text-white text-xs font-bold"
+              aria-label="Toggle simulator controls"
             >
               Controls
               {mobileOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -87,103 +115,88 @@ export const EvaluatorBar: React.FC = () => {
           </div>
         </div>
 
-        {/* Controls Grid */}
-        <div className={`${mobileOpen ? 'flex' : 'hidden'} sm:flex flex-col gap-2 mt-2 pt-2 border-t border-slate-800`}>
-          {/* Row 1: Role Switcher + Direct Screen Jump */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Role Switcher">
-              <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mr-1">
-                Role:
-              </span>
-              {ROLE_BUTTONS.map((btn) => {
-                const active = state.role === btn.id;
-                return (
-                  <button
-                    key={btn.id}
-                    type="button"
-                    onClick={() => setRole(btn.id)}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                      active
-                        ? 'bg-emerald-600 text-white shadow-sm ring-1 ring-emerald-400'
-                        : 'bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700'
-                    }`}
-                  >
-                    {btn.icon}
-                    {btn.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1" aria-label="Screen Stepper">
-              {SCREEN_PILLS.map((s) => {
-                const active = state.screen === s.id;
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => setScreen(s.id)}
-                    className={`px-2 py-1 rounded text-[11px] font-semibold transition cursor-pointer ${
-                      active
-                        ? 'bg-white text-slate-900'
-                        : 'bg-slate-800/80 text-slate-400 hover:text-white hover:bg-slate-700'
-                    }`}
-                  >
-                    {s.short}
-                  </button>
-                );
-              })}
-            </div>
+        {/* Controls Grid: Role Switcher + Stress Tests */}
+        <div
+          className={`${
+            mobileOpen ? 'flex' : 'hidden'
+          } sm:flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mt-2.5 pt-2.5 border-t border-white/10`}
+        >
+          {/* Switch Persona (Clean, single way to switch roles) */}
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Switch persona">
+            <span className="text-[11px] font-bold text-hs-green uppercase tracking-wider mr-1">
+              View as:
+            </span>
+            {ROLE_BUTTONS.map((btn) => {
+              const active = state.role === btn.id;
+              return (
+                <button
+                  key={btn.id}
+                  type="button"
+                  onClick={() => setRole(btn.id)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition active:scale-95 cursor-pointer ${
+                    active
+                      ? 'bg-hs-coral text-white shadow-xs'
+                      : 'bg-white/10 text-white/85 hover:bg-white/20'
+                  }`}
+                >
+                  {btn.icon}
+                  <span>{btn.label}</span>
+                  <span className={`text-[10px] ${active ? 'text-white/90' : 'text-white/60'}`}>
+                    ({btn.sub})
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
-          {/* Row 2: Stress Test Toggles */}
+          {/* Scenario 2 Stress Tests */}
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11px] font-semibold text-amber-400 uppercase tracking-wider mr-1 flex items-center gap-1">
+            <span className="text-[11px] font-bold text-hs-yellow uppercase tracking-wider mr-0.5 flex items-center gap-1">
               <ShieldAlert className="w-3.5 h-3.5" />
-              Stress Tests:
+              Stress:
             </span>
 
             <button
               type="button"
               onClick={toggleOfflineMode}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer border ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-bold transition active:scale-95 cursor-pointer ${
                 state.offlineMode
-                  ? 'bg-amber-500 text-slate-950 border-amber-300'
-                  : 'bg-slate-800 text-slate-200 hover:bg-slate-700 border-slate-700'
+                  ? 'bg-hs-yellow text-hs-teal'
+                  : 'bg-white/10 text-white/90 hover:bg-white/20'
               }`}
             >
-              <WifiOff className="w-3.5 h-3.5" />
-              {state.offlineMode ? 'Offline Mode: ON (Restore)' : 'Drop Signal (Offline Mode)'}
+              <WifiOff className="w-3 h-3" />
+              {state.offlineMode ? 'Offline: ON' : 'Offline'}
             </button>
 
             <button
               type="button"
               onClick={triggerFlagUnsafeStress}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-950/80 hover:bg-red-900 text-red-100 border border-red-700 transition cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-hs-coral/25 hover:bg-hs-coral/40 text-hs-peach border border-hs-coral/40 transition active:scale-95 cursor-pointer"
             >
-              <AlertTriangle className="w-3.5 h-3.5 text-red-300" />
-              Flag Unsafe / Shorten Window
+              <AlertTriangle className="w-3 h-3 text-hs-yellow" />
+              Shorten -30m
             </button>
 
             <button
               type="button"
               onClick={() => triggerFastForwardClock(30)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-950/80 hover:bg-amber-900 text-amber-100 border border-amber-700 transition cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-hs-yellow/15 hover:bg-hs-yellow/25 text-hs-yellow border border-hs-yellow/35 transition active:scale-95 cursor-pointer"
             >
-              <Clock className="w-3.5 h-3.5 text-amber-300" />
-              Fast-Forward Clock (+30m)
+              <Clock className="w-3 h-3" />
+              +30m Clock
             </button>
           </div>
         </div>
 
         {/* Live Stress Notice Banner */}
         {state.lastStressNotice && (
-          <div className="mt-2 px-2.5 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-100 text-xs flex items-center justify-between gap-2">
-            <span className="font-medium">{state.lastStressNotice}</span>
+          <div className="mt-2.5 px-3.5 py-2 rounded-2xl bg-hs-yellow text-hs-teal text-xs flex items-center justify-between gap-2 shadow-xs">
+            <span className="font-bold">{state.lastStressNotice}</span>
             <button
               type="button"
               onClick={clearStressNotice}
-              className="p-0.5 hover:bg-amber-400/20 rounded cursor-pointer"
+              className="p-1 hover:bg-black/10 rounded-full cursor-pointer shrink-0"
               aria-label="Dismiss notice"
             >
               <X className="w-3.5 h-3.5" />

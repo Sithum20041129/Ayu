@@ -1,19 +1,23 @@
 import React, { useState } from 'react';
 import {
   ArrowRight,
+  CameraOff,
   CheckCheck,
   MessageSquare,
   Play,
   Send,
   ShieldCheck,
+  Sparkles,
+  Truck,
   Volume2,
 } from 'lucide-react';
+import { SunClockIllustration } from '../components/Illustrations';
 import { useAyuStore } from '../context/AyuStore';
 import { PRIMARY_HUB } from '../data/corridorData';
 import { I18N } from '../data/i18n';
 
 export const Screen5KitchenSms: React.FC = () => {
-  const { state, submitKitchenReply, setScreen } = useAyuStore();
+  const { state, submitKitchenReply, setScreen, setKitchenTab } = useAyuStore();
   const t = I18N[state.lang];
 
   const [replyText, setReplyText] = useState('');
@@ -22,6 +26,103 @@ export const Screen5KitchenSms: React.FC = () => {
   const [playingVoiceId, setPlayingVoiceId] = useState<string | null>(null);
 
   const isConfirmed = Boolean(state.kitchenConfirmedId);
+  const hasDispatch = state.kitchenMessages.some(
+    (m) => m.tag === 'CONFIRMED DISPATCH' || m.tag === 'REROUTED'
+  );
+
+  // =========================================================================
+  // KITCHEN HOME VIEW (Friendly "No App Needed" Overview)
+  // =========================================================================
+  if (state.kitchenTab === 'home') {
+    return (
+      <div className="px-4 pt-1 pb-7 space-y-4 animate-hs-in">
+        {/* Warm Welcome Hero */}
+        <section className="rounded-3xl p-5 bg-hs-green-soft flex items-center gap-3.5">
+          <SunClockIllustration className="w-20 h-20 shrink-0 animate-hs-float" />
+          <div className="space-y-1 min-w-0">
+            <h1 className="text-xl font-black text-hs-teal leading-tight">{t.kHomeHi}</h1>
+            <p className="text-xs font-semibold text-hs-charcoal/85 leading-relaxed">
+              {t.kHomeDesc}
+            </p>
+          </div>
+        </section>
+
+        {/* 4:00 PM AI-3 Forecast Card */}
+        <section className="rounded-3xl p-4 bg-hs-lavender space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-hs-teal">
+              <Sparkles className="w-4 h-4 text-hs-lavender-dark" />
+              {t.kHomeForecastTitle}
+            </span>
+            <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-white/80 text-hs-lavender-dark shrink-0">
+              {t.dHomeForecastTag}
+            </span>
+          </div>
+          <p className="text-xs font-semibold text-hs-charcoal leading-relaxed">
+            {t.kHomeForecastBody}
+          </p>
+          <p className="text-[11px] font-medium text-hs-muted flex items-center gap-1.5">
+            <ShieldCheck className="w-3.5 h-3.5 text-hs-teal shrink-0" />
+            {t.kHomeForecastLimit}
+          </p>
+        </section>
+
+        {/* Live Dispatch / Confirmation Action Card */}
+        <section className="hs-card p-5 space-y-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-hs-yellow-soft text-hs-teal">
+              {PRIMARY_HUB.hubName}
+            </span>
+          </div>
+
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-full bg-hs-cream-light text-hs-coral flex items-center justify-center shrink-0">
+              <Truck className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-black text-hs-teal leading-snug">
+                {isConfirmed
+                  ? t.kHomeVerifiedTitle
+                  : hasDispatch
+                  ? t.kHomeDispatchTitle
+                  : t.kHomeDefaultTitle}
+              </h2>
+              <p className="text-xs text-hs-muted mt-0.5 leading-relaxed">
+                {isConfirmed
+                  ? t.kHomeVerifiedDesc
+                  : hasDispatch
+                  ? t.kHomeDispatchDesc
+                  : t.kHomeDefaultDesc}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setKitchenTab('sms')}
+            className="w-full min-h-[54px] rounded-full bg-hs-coral hover:bg-hs-coral-dark text-white text-sm font-extrabold shadow-sm flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer"
+          >
+            <MessageSquare className="w-4 h-4" />
+            {t.kHomeOpenSmsBtn}
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </section>
+
+        {/* Dignity & Privacy Guarantee */}
+        <section className="rounded-3xl p-4 bg-white shadow-xs flex items-start gap-3">
+          <div className="w-9 h-9 rounded-full bg-hs-green-soft text-hs-teal flex items-center justify-center shrink-0">
+            <CameraOff className="w-4 h-4" />
+          </div>
+          <div className="space-y-0.5">
+            <p className="text-xs font-extrabold text-hs-teal">{t.kHomeDignityTitle}</p>
+            <p className="text-[11px] font-medium text-hs-muted leading-relaxed">
+              {t.kHomeDignityDesc}
+            </p>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   const handleSend = (overrideText?: string) => {
     const payload = (overrideText ?? replyText).trim();
@@ -34,95 +135,90 @@ export const Screen5KitchenSms: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col h-full bg-[#ECE5DD]">
-      {/* WhatsApp / SMS Thread Header */}
-      <div className="bg-[#075E54] text-white px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0">
+    <div className="flex flex-col h-full bg-hs-cream/70 animate-hs-in">
+      {/* Friendly Deep Teal Chat Header */}
+      <div className="bg-hs-teal text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0 rounded-t-3xl mx-2 mt-1 shadow-xs">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-full bg-emerald-200 text-[#075E54] font-extrabold text-sm flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-full bg-hs-yellow text-hs-teal font-display font-black text-xs flex items-center justify-center shrink-0">
             AYU
           </div>
           <div className="min-w-0">
             <h1 className="text-sm font-extrabold leading-tight truncate">
               {t.s5Title} · {PRIMARY_HUB.contactName}
             </h1>
-            <p className="text-[11px] text-emerald-100 truncate">{PRIMARY_HUB.hubName}</p>
+            <p className="text-[11px] text-hs-green truncate">{PRIMARY_HUB.hubName}</p>
           </div>
         </div>
-        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white/15 shrink-0">
+        <span className="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-white/15 shrink-0">
           SMS / WA
         </span>
       </div>
 
-      {/* Zero-App Notice */}
-      <div className="bg-amber-50 border-b border-amber-200 px-3 py-1.5 text-[11px] font-semibold text-amber-900 flex items-center gap-1.5 shrink-0">
-        <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+      {/* Zero-App Friendly Notice */}
+      <div className="mx-2 px-3.5 py-2 bg-hs-yellow-soft text-hs-teal text-[11px] font-bold flex items-center gap-2 shrink-0 rounded-b-2xl">
+        <MessageSquare className="w-3.5 h-3.5 text-hs-coral shrink-0" />
         <span>{t.s5NoAppNote}</span>
       </div>
 
       {/* Chat Messages */}
-      <div className="flex-1 p-3 space-y-2.5 overflow-y-auto">
+      <div className="flex-1 px-3.5 py-3 space-y-3 overflow-y-auto phone-scroll">
         {state.kitchenMessages.map((msg) => {
           const isFathima = msg.sender === 'fathima';
           return (
-            <div
-              key={msg.id}
-              className={`flex ${isFathima ? 'justify-end' : 'justify-start'}`}
-            >
+            <div key={msg.id} className={`flex ${isFathima ? 'justify-end' : 'justify-start'}`}>
               <div
-                className={`max-w-[88%] rounded-2xl px-3 py-2 shadow-xs space-y-1.5 ${
+                className={`max-w-[88%] rounded-3xl px-4 py-3 shadow-xs space-y-2 ${
                   isFathima
-                    ? 'bg-[#DCF8C6] text-ink rounded-tr-sm'
-                    : 'bg-white text-ink rounded-tl-sm border border-slate-200/80'
+                    ? 'bg-hs-green-soft text-hs-teal rounded-tr-md'
+                    : 'bg-white text-hs-charcoal rounded-tl-md'
                 }`}
               >
                 {msg.tag && (
                   <span
-                    className={`inline-block text-[10px] font-extrabold px-1.5 py-0.5 rounded ${
+                    className={`inline-block text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${
                       msg.tag === 'AI-3 ESTIMATED'
-                        ? 'bg-amber-100 text-amber-900'
+                        ? 'bg-hs-yellow-soft text-hs-teal'
                         : msg.tag === 'REROUTED'
-                        ? 'bg-red-100 text-red-900'
+                        ? 'bg-hs-peach-soft text-danger'
                         : msg.tag === 'VERIFIED'
-                        ? 'bg-safe-soft text-safe'
-                        : 'bg-sky-100 text-sky-900'
+                        ? 'bg-hs-green-soft text-hs-teal'
+                        : 'bg-hs-lavender text-hs-lavender-dark'
                     }`}
                   >
                     {msg.tag}
                   </span>
                 )}
 
-                <p className="text-xs leading-relaxed">{msg.text}</p>
+                <p className="text-xs font-medium leading-relaxed">{msg.text}</p>
 
                 {/* Simulated Voice Note for Low-Literacy / Hands-Free Kitchen Staff */}
                 {msg.hasVoiceNote && (
                   <button
                     type="button"
-                    onClick={() =>
-                      setPlayingVoiceId((cur) => (cur === msg.id ? null : msg.id))
-                    }
-                    className="w-full min-h-[40px] px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 flex items-center gap-2 text-left transition cursor-pointer"
+                    onClick={() => setPlayingVoiceId((cur) => (cur === msg.id ? null : msg.id))}
+                    className="w-full min-h-[44px] px-3 py-2 rounded-2xl bg-hs-cream-light hover:bg-hs-cream flex items-center gap-2.5 text-left transition cursor-pointer"
                   >
-                    <span className="w-7 h-7 rounded-full bg-safe text-white flex items-center justify-center shrink-0">
+                    <span className="w-8 h-8 rounded-full bg-hs-coral text-white flex items-center justify-center shrink-0">
                       {playingVoiceId === msg.id ? (
-                        <Volume2 className="w-3.5 h-3.5" />
+                        <Volume2 className="w-4 h-4" />
                       ) : (
-                        <Play className="w-3.5 h-3.5 ml-0.5" />
+                        <Play className="w-4 h-4 ml-0.5" />
                       )}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <div className="text-[11px] font-bold text-ink">
-                        {playingVoiceId === msg.id
-                          ? 'Playing voice forecast...'
-                          : 'Play Trilingual Voice Note'}
+                      <div className="text-xs font-extrabold text-hs-teal">
+                        {playingVoiceId === msg.id ? t.s5PlayingVoice : t.s5PlayVoice}
                       </div>
-                      <div className="text-[10px] text-ink-muted">{msg.voiceDuration}</div>
+                      <div className="text-[10px] font-semibold text-hs-muted">
+                        {msg.voiceDuration}
+                      </div>
                     </div>
                   </button>
                 )}
 
-                <div className="flex items-center justify-end gap-1 text-[10px] text-slate-500">
+                <div className="flex items-center justify-end gap-1 text-[10px] font-semibold text-hs-muted">
                   <span>{msg.time}</span>
-                  {isFathima && <CheckCheck className="w-3.5 h-3.5 text-sky-600" />}
+                  {isFathima && <CheckCheck className="w-3.5 h-3.5 text-hs-teal" />}
                 </div>
               </div>
             </div>
@@ -131,55 +227,55 @@ export const Screen5KitchenSms: React.FC = () => {
 
         {/* Verified CTA to jump to Screen 6 */}
         {isConfirmed && (
-          <div className="p-3 rounded-2xl bg-safe text-white space-y-2 shadow-sm">
-            <div className="flex items-center gap-1.5 text-xs font-extrabold">
-              <ShieldCheck className="w-4 h-4 text-emerald-200" />
+          <div className="p-4 rounded-3xl bg-hs-teal text-white space-y-3 shadow-sm animate-hs-in">
+            <div className="flex items-center gap-2 text-xs font-extrabold">
+              <ShieldCheck className="w-4 h-4 text-hs-yellow shrink-0" />
               Verified Impact Unlocked (Zero Recipient Photos)
             </div>
             <button
               type="button"
               onClick={() => setScreen(6)}
-              className="w-full min-h-[44px] rounded-xl bg-white text-safe text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full min-h-[46px] rounded-full bg-hs-yellow hover:bg-hs-yellow-soft text-hs-teal text-xs font-extrabold flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer"
             >
-              Open Tharindu's Impact Ledger (Screen 6)
+              {t.s5OpenImpact}
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
         )}
       </div>
 
-      {/* Interactive Reply Composer */}
-      <div className="bg-white border-t border-slate-300 p-2.5 space-y-2 shrink-0">
+      {/* Friendly Interactive Reply Composer */}
+      <div className="bg-white rounded-t-3xl px-3.5 pt-3 pb-3.5 shadow-[0_-4px_20px_-6px_rgba(23,76,79,0.08)] space-y-2.5 shrink-0">
         {feedback && (
           <p
-            className={`text-[11px] font-bold px-2.5 py-1.5 rounded-lg ${
-              feedback.ok ? 'bg-safe-soft text-safe' : 'bg-danger-soft text-danger'
+            className={`text-xs font-bold px-3.5 py-2 rounded-2xl ${
+              feedback.ok
+                ? 'bg-hs-green-soft text-hs-teal'
+                : 'bg-hs-peach-soft text-danger'
             }`}
           >
             {feedback.text}
           </p>
         )}
 
-        {/* Quick-Reply Chip + Opt-in Text-Only Kitchen Note */}
+        {/* Quick-Reply Chip */}
         <div className="flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => handleSend('YES 22')}
-            className="min-h-[36px] px-3 py-1 rounded-full bg-safe-soft hover:bg-emerald-100 border border-safe/30 text-safe text-xs font-extrabold cursor-pointer"
+            className="min-h-[38px] px-4 py-1.5 rounded-full bg-hs-coral hover:bg-hs-coral-dark text-white text-xs font-extrabold shadow-xs transition active:scale-95 cursor-pointer"
           >
-            1-Tap Reply: YES 22
+            {t.s5QuickReply}
           </button>
-          <span className="text-[10px] text-ink-muted font-medium">
-            M-2 Mission updates on YES
-          </span>
+          <span className="text-[11px] font-bold text-hs-muted">{t.s5MissionUpdates}</span>
         </div>
 
         <input
           type="text"
           value={optionalNote}
           onChange={(e) => setOptionalNote(e.target.value)}
-          placeholder="Optional text-only thank-you note (no photos)"
-          className="w-full min-h-[38px] px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-ink focus:outline-none focus:border-safe"
+          placeholder={t.s5NotePlaceholder}
+          className="w-full min-h-[40px] px-3.5 rounded-2xl bg-hs-cream-light text-xs font-medium text-hs-charcoal focus:outline-none focus:ring-2 focus:ring-hs-teal/25"
         />
 
         <div className="flex items-center gap-2">
@@ -191,12 +287,12 @@ export const Screen5KitchenSms: React.FC = () => {
               if (e.key === 'Enter') handleSend();
             }}
             placeholder={t.s5ReplyPlaceholder}
-            className="flex-1 min-h-[48px] px-3.5 rounded-full bg-slate-100 border border-slate-300 text-xs font-semibold text-ink focus:outline-none focus:border-safe"
+            className="flex-1 min-h-[48px] px-4 rounded-full bg-hs-cream-light text-xs font-bold text-hs-teal focus:outline-none focus:ring-2 focus:ring-hs-teal/30"
           />
           <button
             type="button"
             onClick={() => handleSend()}
-            className="min-w-[48px] min-h-[48px] rounded-full bg-[#075E54] hover:bg-emerald-900 text-white flex items-center justify-center shadow-xs transition cursor-pointer"
+            className="min-w-[48px] min-h-[48px] rounded-full bg-hs-teal hover:bg-hs-teal-dark text-white flex items-center justify-center shadow-xs transition active:scale-95 cursor-pointer"
             aria-label={t.s5SendBtn}
           >
             <Send className="w-4 h-4" />

@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   Snowflake,
 } from 'lucide-react';
+import { ScooterHeroIllustration } from '../components/Illustrations';
 import { useAyuStore } from '../context/AyuStore';
 import { I18N } from '../data/i18n';
 import {
@@ -26,13 +27,7 @@ import {
 } from '../engine/aiRules';
 
 export const Screen3SoftClaim: React.FC = () => {
-  const {
-    state,
-    releaseSoftClaim,
-    proceedToHandoff,
-    setScreen,
-    softClaimListing,
-  } = useAyuStore();
+  const { state, releaseSoftClaim, proceedToHandoff, setScreen, softClaimListing } = useAyuStore();
   const t = I18N[state.lang];
   const [showMissionDetails, setShowMissionDetails] = useState(false);
 
@@ -41,27 +36,29 @@ export const Screen3SoftClaim: React.FC = () => {
   if (!claimed) {
     const firstOpen = state.listings.find((l) => l.status === 'open' && l.weightKg <= 12);
     return (
-      <div className="p-4 space-y-3">
-        <div className="bg-white rounded-2xl p-5 border border-slate-200 text-center space-y-3">
-          <p className="text-sm font-semibold text-ink">No active Soft-Claim hold</p>
-          <p className="text-xs text-ink-muted leading-relaxed">
-            Pick a rescue from Near You to start a penalty-free 10-minute hold and unlock the exact
-            pickup door and contact.
-          </p>
-          <div className="flex flex-col gap-2 pt-1">
+      <div className="px-4 pt-3 pb-7 animate-hs-in">
+        <div className="hs-card p-6 text-center space-y-4">
+          <ScooterHeroIllustration className="w-24 h-24 mx-auto animate-hs-float" />
+          <div className="space-y-1.5">
+            <h1 className="text-lg font-black text-hs-teal">{t.s3EmptyTitle}</h1>
+            <p className="text-xs text-hs-muted leading-relaxed max-w-[260px] mx-auto">
+              {t.s3EmptyDesc}
+            </p>
+          </div>
+          <div className="flex flex-col gap-2.5 pt-1">
             <button
               type="button"
               onClick={() => setScreen(2)}
-              className="w-full min-h-[48px] rounded-xl bg-safe hover:bg-emerald-900 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              className="w-full min-h-[52px] rounded-full bg-hs-coral hover:bg-hs-coral-dark text-white text-sm font-extrabold flex items-center justify-center gap-2 shadow-xs transition active:scale-[0.98] cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
-              Back to Near You
+              {t.s3BrowseBtn}
             </button>
             {firstOpen && (
               <button
                 type="button"
                 onClick={() => softClaimListing(firstOpen.id)}
-                className="w-full min-h-[48px] rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-ink text-xs font-semibold transition-colors cursor-pointer"
+                className="w-full min-h-[48px] rounded-full bg-hs-cream hover:bg-hs-yellow-soft text-hs-teal text-xs font-extrabold transition cursor-pointer"
               >
                 Quick Soft-Claim: {firstOpen.businessName}
               </button>
@@ -99,42 +96,42 @@ export const Screen3SoftClaim: React.FC = () => {
 
   const badgeTone =
     freshness.band === 'safe'
-      ? 'bg-safe-soft text-safe border-safe/20'
+      ? 'bg-hs-green-soft text-hs-teal'
       : freshness.band === 'warn'
-      ? 'bg-warn-soft text-warn border-warn/30'
-      : 'bg-danger-soft text-danger border-danger/30';
+      ? 'bg-hs-yellow-soft text-warn'
+      : 'bg-hs-peach-soft text-danger';
 
   return (
-    <div className="p-4 space-y-3.5 pb-6">
+    <div className="px-4 pt-1 pb-7 space-y-4 animate-hs-in">
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-base font-semibold text-ink leading-tight">Pickup Brief</h1>
+        <h1 className="text-xl font-black text-hs-teal leading-tight">{t.s3BriefTitle}</h1>
         <span
-          className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full border countdown ${badgeTone}`}
+          className={`inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1.5 rounded-full countdown ${badgeTone}`}
         >
           <Clock className="w-3.5 h-3.5" />
-          {formatMinutesToClock(freshness.remainingMinutes)} left
+          {formatMinutesToClock(freshness.remainingMinutes)} {t.s2WindowLeft}
         </span>
       </div>
 
-      {/* Top Soft-Claim Hold Strip (Matches Wireframe: Held for 09:42 + Release Free) */}
-      <section className="bg-white rounded-2xl px-3.5 py-2.5 border border-slate-300 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-slate-100 text-ink flex items-center justify-center shrink-0">
-            <Hourglass className="w-4 h-4" />
+      {/* Warm Yellow Soft-Claim Hold Strip */}
+      <section className="rounded-3xl px-4 py-3 bg-hs-yellow-soft flex items-center justify-between gap-2">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-full bg-hs-yellow text-hs-teal flex items-center justify-center shrink-0">
+            <Hourglass className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-bold text-ink countdown leading-tight">
-              Held for {formatSecondsToMMSS(state.claimHoldSeconds)}
+            <p className="text-base font-black text-hs-teal countdown leading-tight">
+              Held {formatSecondsToMMSS(state.claimHoldSeconds)}
             </p>
-            <p className="text-[11px] text-ink-muted truncate">{t.s3HoldTimerLabel}</p>
+            <p className="text-[11px] font-bold text-hs-muted truncate">{t.s3HoldTimerLabel}</p>
           </div>
         </div>
 
         <button
           type="button"
           onClick={releaseSoftClaim}
-          className="shrink-0 min-h-[42px] px-3 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-ink text-xs font-semibold transition-colors cursor-pointer"
+          className="shrink-0 min-h-[42px] px-4 rounded-full bg-white hover:bg-hs-cream text-hs-teal text-xs font-extrabold shadow-xs transition active:scale-95 cursor-pointer"
         >
           {t.s3ReleaseFree}
         </button>
@@ -142,185 +139,200 @@ export const Screen3SoftClaim: React.FC = () => {
 
       {/* Auto Re-route / Expiry Stress Alert */}
       {freshness.isExpired ? (
-        <div className="p-3 rounded-2xl bg-danger text-white flex items-start gap-2.5">
-          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+        <div className="p-4 rounded-3xl bg-danger text-white flex items-start gap-3">
+          <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5 text-hs-yellow" />
           <div>
-            <p className="text-xs font-semibold">Freshness window expired (0m left)</p>
-            <p className="text-[11px] text-red-100 mt-0.5 leading-relaxed">
+            <p className="text-sm font-extrabold">Freshness window expired (0m left)</p>
+            <p className="text-xs text-white/90 mt-0.5 leading-relaxed">
               Pickup is blocked for food safety. Tap Release Free with zero penalty.
             </p>
           </div>
         </div>
       ) : hubRoute.isRerouted ? (
-        <div className="p-3 rounded-2xl bg-warn-soft border border-warn/40 text-warn flex items-start gap-2.5">
-          <Navigation className="w-4 h-4 shrink-0 mt-0.5" />
+        <div className="p-4 rounded-3xl bg-hs-peach-soft text-hs-teal flex items-start gap-3">
+          <Navigation className="w-5 h-5 text-hs-coral shrink-0 mt-0.5" />
           <div>
-            <p className="text-xs font-semibold">Auto re-routed to nearer kitchen</p>
-            <p className="text-[11px] text-ink mt-0.5 leading-snug">{hubRoute.reason}</p>
+            <p className="text-xs font-extrabold text-hs-coral">Auto re-routed to nearer kitchen</p>
+            <p className="text-xs font-medium text-hs-charcoal mt-0.5 leading-snug">
+              {hubRoute.reason}
+            </p>
           </div>
         </div>
       ) : null}
 
-      {/* Unlocked Pickup Details Card (Matches Wireframe 3-Row Layout) */}
-      <section className="bg-white rounded-2xl p-3.5 border border-safe/30 space-y-3">
+      {/* Unlocked Pickup Details Card */}
+      <section className="hs-card p-4 space-y-4">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-safe">{t.s3UnlockedBrief}</span>
-          <span className="text-[11px] font-medium text-ink-muted countdown">
+          <span className="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-hs-green-soft text-hs-teal">
+            {t.s3UnlockedBrief}
+          </span>
+          <span className="text-xs font-extrabold text-hs-teal countdown bg-hs-cream-light px-2.5 py-1 rounded-full">
             PIN {claimed.backupPin}
           </span>
         </div>
 
         <div>
-          <h2 className="text-sm font-semibold text-ink leading-snug">
+          <h2 className="text-base font-black text-hs-teal leading-snug">
             {claimed.businessName} — {claimed.area}
           </h2>
-          <p className="text-xs text-ink-muted mt-0.5">{claimed.title}</p>
+          <p className="text-xs font-semibold text-hs-muted mt-0.5">{claimed.title}</p>
         </div>
 
-        <div className="space-y-2.5 pt-0.5">
-          {/* Row 1: Exact Pickup Door */}
-          <div className="flex items-start gap-2.5">
-            <DoorOpen className="w-4 h-4 text-ink-muted shrink-0 mt-0.5" />
-            <p className="text-xs text-ink leading-snug">{claimed.pickupGate}</p>
+        <div className="space-y-3">
+          <div className="flex items-start gap-3">
+            <span className="w-8 h-8 rounded-full bg-hs-cream-light text-hs-coral flex items-center justify-center shrink-0">
+              <DoorOpen className="w-4 h-4" />
+            </span>
+            <p className="text-xs font-semibold text-hs-charcoal leading-snug pt-1.5">
+              {claimed.pickupGate}
+            </p>
           </div>
 
-          {/* Row 2: Contact + Direct Call Button */}
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <Phone className="w-4 h-4 text-ink-muted shrink-0" />
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="w-8 h-8 rounded-full bg-hs-cream-light text-hs-teal flex items-center justify-center shrink-0">
+                <Phone className="w-4 h-4" />
+              </span>
               <div className="min-w-0">
-                <p className="text-xs text-ink font-medium truncate">
+                <p className="text-xs text-hs-teal font-extrabold truncate">
                   Contact: {claimed.donorName}
                 </p>
-                <p className="text-[11px] text-ink-muted countdown">{claimed.contactPhone}</p>
+                <p className="text-[11px] font-semibold text-hs-muted countdown">
+                  {claimed.contactPhone}
+                </p>
               </div>
             </div>
             <a
               href={`tel:${claimed.contactPhone.replace(/\s+/g, '')}`}
               aria-label={`Call ${claimed.donorName}`}
-              className="w-10 h-10 rounded-xl bg-safe-soft hover:bg-emerald-100 border border-safe/25 text-safe flex items-center justify-center shrink-0 transition-colors"
+              className="w-10 h-10 rounded-full bg-hs-green-soft hover:bg-hs-green text-hs-teal flex items-center justify-center shrink-0 transition"
             >
               <Phone className="w-4 h-4" />
             </a>
           </div>
 
-          {/* Row 3: What to Ask For */}
-          <div className="flex items-start gap-2.5">
-            <Package className="w-4 h-4 text-ink-muted shrink-0 mt-0.5" />
-            <p className="text-xs text-ink leading-snug">
+          <div className="flex items-start gap-3">
+            <span className="w-8 h-8 rounded-full bg-hs-cream-light text-hs-teal flex items-center justify-center shrink-0">
+              <Package className="w-4 h-4" />
+            </span>
+            <p className="text-xs font-semibold text-hs-charcoal leading-snug pt-1">
               Ask for: {claimed.handlingChecks.packaging.split('·')[0].trim()} (~{claimed.weightKg}{' '}
               kg · ~{claimed.estimatedMeals} meals)
             </p>
           </div>
         </div>
 
-        {/* Assigned Drop-Off Hub Strip */}
-        <div className="pt-2.5 border-t border-slate-100 flex items-start gap-2.5">
-          <Navigation className="w-4 h-4 text-safe shrink-0 mt-0.5" />
+        {/* Assigned Drop-Off Hub */}
+        <div className="p-3.5 rounded-2xl bg-hs-cream-light flex items-start gap-3">
+          <Navigation className="w-4 h-4 text-hs-coral shrink-0 mt-0.5" />
           <div className="min-w-0">
-            <p className="text-[11px] font-medium text-safe">
-              Drop-off hub{hubRoute.isRerouted ? ' (Re-routed nearer)' : ''}
+            <p className="text-[11px] font-extrabold text-hs-coral uppercase tracking-wider">
+              {t.s3DropoffHub}{hubRoute.isRerouted ? ' · Re-routed' : ''}
             </p>
-            <p className="text-xs font-semibold text-ink leading-snug">{hubRoute.hub.hubName}</p>
-            <p className="text-[11px] text-ink-muted">
+            <p className="text-sm font-extrabold text-hs-teal leading-snug mt-0.5">
+              {hubRoute.hub.hubName}
+            </p>
+            <p className="text-xs font-medium text-hs-muted">
               {hubRoute.hub.contactName} · {hubRoute.hub.distanceFromNugegodaKm} km from pickup
             </p>
           </div>
         </div>
       </section>
 
-      {/* Insulated Bag Reminder Pill (Matches Wireframe Directly) */}
+      {/* Insulated Bag Reminder Pill */}
       {claimed.coldBagRecommended && (
-        <div className="px-3.5 py-2.5 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center gap-2 text-xs font-medium text-ink">
+        <div className="px-4 py-3 rounded-full bg-hs-lavender text-hs-teal flex items-center justify-center gap-2 text-xs font-extrabold">
           {claimed.storage === 'hot' ? (
-            <Flame className="w-4 h-4 text-warn shrink-0" />
+            <Flame className="w-4 h-4 text-hs-coral shrink-0" />
           ) : (
-            <Snowflake className="w-4 h-4 text-sky-700 shrink-0" />
+            <Snowflake className="w-4 h-4 text-hs-teal shrink-0" />
           )}
           <span>
-            Reminder: Bring insulated {claimed.storage === 'hot' ? 'thermal' : 'cold'} bag
+            {claimed.storage === 'hot' ? t.s3BagReminderHot : t.s3BagReminderCold}
           </span>
         </div>
       )}
 
       {/* Donor's 4 Handling Answers */}
-      <section className="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-2.5">
-        <h3 className="text-xs font-semibold text-ink">{t.s3FoodChecksTitle}</h3>
-        <div className="space-y-2">
+      <section className="hs-card p-4 space-y-3">
+        <h3 className="text-xs font-extrabold text-hs-teal uppercase tracking-wider">
+          {t.s3FoodChecksTitle}
+        </h3>
+        <div className="space-y-2.5">
           {handlingAnswers.map((answer, idx) => (
             <div key={idx} className="flex items-start gap-2.5 text-xs">
-              <span className="w-4 h-4 rounded bg-safe-soft border border-safe/30 text-safe flex items-center justify-center shrink-0 mt-0.5">
+              <span className="w-5 h-5 rounded-full bg-hs-green-soft text-hs-teal flex items-center justify-center shrink-0 mt-0.5">
                 <Check className="w-3 h-3" />
               </span>
-              <span className="text-ink leading-snug">{answer}</span>
+              <span className="text-hs-charcoal font-medium leading-snug">{answer}</span>
             </div>
           ))}
         </div>
       </section>
 
-      {/* M-2 Neighbourhood Mission Card (Shown After Soft-Claim, Clickable for Details) */}
-      <section className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+      {/* Expandable M-2 Neighbourhood Mission Card */}
+      <section className="hs-card overflow-hidden">
         <button
           type="button"
           onClick={() => setShowMissionDetails((v) => !v)}
           aria-expanded={showMissionDetails}
-          className="w-full p-3.5 text-left space-y-2 hover:bg-slate-50/70 transition-colors cursor-pointer"
+          className="w-full p-4 text-left space-y-2.5 hover:bg-hs-cream-light/60 transition cursor-pointer"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-ink">
+            <span className="text-xs font-extrabold text-hs-teal">
               {t.s2MissionLabel} (M-2)
             </span>
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-safe countdown">
+            <span className="inline-flex items-center gap-1 text-xs font-black text-hs-coral countdown">
               {missionPct}%
               {showMissionDetails ? (
-                <ChevronUp className="w-4 h-4 text-ink-muted" />
+                <ChevronUp className="w-4 h-4 text-hs-muted" />
               ) : (
-                <ChevronDown className="w-4 h-4 text-ink-muted" />
+                <ChevronDown className="w-4 h-4 text-hs-muted" />
               )}
             </span>
           </div>
 
-          <div className="w-full h-2.5 rounded-full bg-slate-100 border border-slate-200 overflow-hidden">
+          <div className="w-full h-2.5 rounded-full bg-hs-cream overflow-hidden">
             <div
-              className="h-full bg-safe rounded-full transition-[width] duration-500"
+              className="h-full bg-hs-teal rounded-full transition-[width] duration-500"
               style={{ width: `${missionPct}%` }}
             />
           </div>
 
-          <p className="text-xs text-ink-muted countdown leading-snug">
+          <p className="text-xs text-hs-muted countdown leading-snug">
             Nugegoda &amp; Moratuwa:{' '}
-            <strong className="font-semibold text-ink">
+            <strong className="font-extrabold text-hs-teal">
               {state.mission.currentMeals} / {state.mission.targetMeals}
             </strong>{' '}
-            in-window meals this week (+{claimed.estimatedMeals} on delivery)
+            meals this week (+{claimed.estimatedMeals} on delivery)
           </p>
         </button>
 
         {showMissionDetails && (
-          <div className="px-3.5 pb-3.5 pt-2.5 border-t border-slate-100 bg-slate-50/60 space-y-3">
+          <div className="px-4 pb-4 pt-3 border-t border-hs-cream bg-hs-cream-light/70 space-y-3">
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold text-ink flex items-center gap-1.5">
-                  <Gift className="w-3.5 h-3.5 text-safe" />
+                <span className="text-xs font-extrabold text-hs-teal flex items-center gap-1.5">
+                  <Gift className="w-4 h-4 text-hs-coral" />
                   Collective Rewards at {state.mission.targetMeals} Meals
                 </span>
-                <span className="text-[11px] font-medium text-safe countdown">
+                <span className="text-[11px] font-extrabold text-hs-coral countdown">
                   {Math.max(0, state.mission.targetMeals - state.mission.currentMeals)} to go
                 </span>
               </div>
-              <ul className="space-y-1 text-xs text-ink-muted pl-5 list-disc">
+              <ul className="space-y-1 text-xs text-hs-charcoal/85 pl-5 list-disc">
                 <li>Partner kitchen LP gas refill funded</li>
                 <li>2 insulated cold-bags for the corridor rider crew</li>
                 <li>Opt-in community story shared with kitchen consent</li>
               </ul>
             </div>
 
-            <div className="space-y-1.5 pt-2 border-t border-slate-200/70">
+            <div className="space-y-1.5 pt-2 border-t border-hs-cream">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold text-ink">
+                <span className="text-xs font-extrabold text-hs-teal">
                   Corridor Coverage (Weekly Improvement)
                 </span>
-                <span className="text-[10px] text-ink-muted">Before Sunday</span>
+                <span className="text-[10px] font-bold text-hs-muted">Before Sunday</span>
               </div>
               {[
                 {
@@ -331,21 +343,18 @@ export const Screen3SoftClaim: React.FC = () => {
                 { area: 'Dehiwala & Kohuwala', meals: 78, delta: '+12% vs last wk' },
                 { area: 'Moratuwa & Ratmalana', meals: 54, delta: '+9% vs last wk' },
               ].map((row) => (
-                <div
-                  key={row.area}
-                  className="flex items-center justify-between gap-2 text-xs"
-                >
-                  <span className="text-ink font-medium">{row.area}</span>
-                  <span className="text-[11px] text-ink-muted countdown">
-                    <strong className="text-ink font-semibold">{row.meals}</strong> ·{' '}
-                    <span className="text-safe">{row.delta}</span>
+                <div key={row.area} className="flex items-center justify-between gap-2 text-xs">
+                  <span className="text-hs-teal font-bold">{row.area}</span>
+                  <span className="text-[11px] text-hs-muted countdown">
+                    <strong className="text-hs-teal font-extrabold">{row.meals}</strong> ·{' '}
+                    <span className="text-hs-coral font-bold">{row.delta}</span>
                   </span>
                 </div>
               ))}
             </div>
 
-            <p className="text-[11px] text-ink-muted pt-2 border-t border-slate-200/70 flex items-start gap-1.5 leading-snug">
-              <ShieldCheck className="w-3.5 h-3.5 text-safe shrink-0 mt-0.5" />
+            <p className="text-[11px] text-hs-muted pt-2 border-t border-hs-cream flex items-start gap-1.5 leading-snug">
+              <ShieldCheck className="w-4 h-4 text-hs-teal shrink-0 mt-0.5" />
               <span>
                 Fixed rule (never AI): Counts only in-window meals confirmed via Partner Kitchen
                 SMS. Ranked on improvement, never on poverty.
@@ -355,12 +364,12 @@ export const Screen3SoftClaim: React.FC = () => {
         )}
       </section>
 
-      {/* Arrived at Pickup CTA */}
+      {/* Primary Arrived at Pickup CTA */}
       <button
         type="button"
         onClick={proceedToHandoff}
         disabled={freshness.isExpired}
-        className="w-full min-h-[52px] rounded-2xl bg-safe hover:bg-emerald-900 disabled:bg-slate-300 disabled:text-slate-600 text-white font-semibold text-sm transition-colors cursor-pointer"
+        className="w-full min-h-[56px] rounded-full bg-hs-coral hover:bg-hs-coral-dark disabled:opacity-45 text-white font-extrabold text-base shadow-md transition active:scale-[0.98] cursor-pointer"
       >
         {t.s3ArrivedCta}
       </button>

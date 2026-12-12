@@ -2,14 +2,17 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertOctagon,
   ArrowRight,
+  Award,
   Camera,
   CameraOff,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
   DoorOpen,
+  Flame,
   KeyRound,
-  Loader2,
   MessageSquareText,
   Mic,
   Minus,
@@ -19,17 +22,28 @@ import {
   QrCode,
   Scissors,
   ShieldCheck,
+  Snowflake,
+  Sparkles,
   Square,
+  Sun,
   Truck,
   UtensilsCrossed,
   X,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
+import {
+  FoodTrayIllustration,
+  SafetyShieldIllustration,
+  SunClockIllustration,
+} from '../components/Illustrations';
+import { StepProgress } from '../components/StepProgress';
 import { useAyuStore } from '../context/AyuStore';
 import {
   type AllergenTag,
+  type DonorCapturePreset,
   type FoodCategory,
   type HalalStatus,
+  PRIMARY_DONOR_PRESETS,
   type StorageType,
 } from '../data/corridorData';
 import { I18N } from '../data/i18n';
@@ -108,7 +122,7 @@ export const Screen1DonorPost: React.FC = () => {
     publishDonorListing,
     cancelDonorListing,
     setDonorTab,
-    setRole,
+    setKitchenTab,
     setScreen,
   } = useAyuStore();
 
@@ -124,14 +138,23 @@ export const Screen1DonorPost: React.FC = () => {
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const capturedSpeechRef = useRef<string>('');
 
+  const [step, setStep] = useState<number>(1);
+  const [prevShortened, setPrevShortened] = useState<number>(draft.shortenedMinutes);
+  if (draft.shortenedMinutes !== prevShortened) {
+    setPrevShortened(draft.shortenedMinutes);
+    if (draft.shortenedMinutes > 0 && draft.freshnessGenerated && state.donorTab === 'post') {
+      setStep(4);
+    }
+  }
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [isGeneratingDescription, setIsGeneratingDescription] = useState(false);
-  const [generateWarning, setGenerateWarning] = useState<string | null>(null);
+  const [stepWarning, setStepWarning] = useState<string | null>(null);
   const [isRecordingVoice, setIsRecordingVoice] = useState(false);
   const [voiceElapsedSeconds, setVoiceElapsedSeconds] = useState(0);
   const [pendingInferredPhoto, setPendingInferredPhoto] = useState<ReturnType<
     typeof inferFromFilename
   > | null>(null);
+  const [expandedPacketId, setExpandedPacketId] = useState<string | null>(null);
   const [expandedQrId, setExpandedQrId] = useState<string | null>(null);
 
   const stopCameraStream = () => {
@@ -166,6 +189,19 @@ export const Screen1DonorPost: React.FC = () => {
     }
   }, [isCameraOpen]);
 
+  const scrollViewportToTop = () => {
+    const scrollParent = containerRef.current?.closest('main');
+    if (scrollParent) {
+      scrollParent.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const goToStep = (nextStep: number) => {
+    setStepWarning(null);
+    setStep(nextStep);
+    window.requestAnimationFrame(scrollViewportToTop);
+  };
+
   const freshness = calculateFreshnessWindow({
     category: draft.category,
     storage: draft.storage,
@@ -177,25 +213,25 @@ export const Screen1DonorPost: React.FC = () => {
   const bandStyles =
     freshness.band === 'safe'
       ? {
-        bg: 'bg-safe-soft',
-        border: 'border-safe/25',
-        text: 'text-safe',
-        bar: 'bg-safe',
-        label: 'Safe window',
-      }
+          bg: 'bg-hs-green-soft',
+          accent: 'bg-hs-teal',
+          badgeBg: 'bg-hs-teal text-white',
+          text: 'text-hs-teal',
+          label: 'Safe window',
+        }
       : freshness.band === 'warn'
-        ? {
-          bg: 'bg-warn-soft',
-          border: 'border-warn/35',
+      ? {
+          bg: 'bg-hs-yellow-soft',
+          accent: 'bg-hs-coral',
+          badgeBg: 'bg-hs-coral text-white',
           text: 'text-warn',
-          bar: 'bg-warn',
           label: 'Urgent (<60m)',
         }
-        : {
-          bg: 'bg-danger-soft',
-          border: 'border-danger/35',
+      : {
+          bg: 'bg-hs-peach-soft',
+          accent: 'bg-danger',
+          badgeBg: 'bg-danger text-white',
           text: 'text-danger',
-          bar: 'bg-danger',
           label: freshness.isExpired ? 'Closed (0m)' : 'Critical (<20m)',
         };
 
@@ -203,13 +239,13 @@ export const Screen1DonorPost: React.FC = () => {
   const canPublish =
     draft.freshnessGenerated && !freshness.isExpired && halalDone && draft.allergensConfirmed;
 
-  const handleGenerateDescription = () => {
+  const runAiGeneration = (advanceToStep2: boolean) => {
     if (isGeneratingDescription) return;
     if (!draft.photoCaptured && !draft.voiceTranscript) {
-      setGenerateWarning('Please capture a tray photo or record a voice note first.');
+      setStepWarning('Snap a tray photo, record a voice note, or tap a quick sample below.');
       return;
     }
-    setGenerateWarning(null);
+    setStepWarning(null);
     if (genTimerRef.current) window.clearTimeout(genTimerRef.current);
 
     setIsGeneratingDescription(true);
@@ -224,13 +260,15 @@ export const Screen1DonorPost: React.FC = () => {
         inferred?.description ??
         (state.lang === 'si'
           ? `${draft.trayCount} තැටි — ${targetVariety} බත් සහ ව්‍යංජන, ${draft.heldWarmSince} සිට උණුසුම්ව පියන් වසා තබා ඇත.`
-          : `${draft.trayCount} covered trays of ${targetStorage === 'hot' ? 'hot ' : ''
-          }${targetVariety} (${targetTitle}), held since ${draft.heldWarmSince}.`);
+          : `${draft.trayCount} covered trays of ${
+              targetStorage === 'hot' ? 'hot ' : ''
+            }${targetVariety} (${targetTitle}), held since ${draft.heldWarmSince}.`);
 
       const voiceExtra = draft.voiceTranscript?.trim();
-      const finalDescription = voiceExtra
-        ? `${baseLine} Voice details: ${voiceExtra}`
-        : baseLine;
+      const finalDescription =
+        voiceExtra && !baseLine.includes(voiceExtra)
+          ? `${baseLine} Note: ${voiceExtra}`
+          : baseLine;
 
       updateDonorDraft({
         category: targetCategory,
@@ -242,7 +280,40 @@ export const Screen1DonorPost: React.FC = () => {
         shortenedMinutes: 0,
       });
       setIsGeneratingDescription(false);
-    }, 3000);
+      if (advanceToStep2) {
+        goToStep(2);
+      }
+    }, 1200);
+  };
+
+  const handleApplySamplePreset = (preset: DonorCapturePreset) => {
+    setStepWarning(null);
+    setPendingInferredPhoto({
+      category: preset.category,
+      variety: preset.variety,
+      title: preset.title,
+      storage: preset.storage,
+      description: preset.description,
+    });
+    updateDonorDraft({
+      activePresetId: preset.id,
+      photoCaptured: true,
+      photoDataUrl: null,
+      photoLabel: preset.shortLabel,
+      voiceTranscript: preset.transcript ?? null,
+      category: preset.category,
+      variety: preset.variety,
+      title: preset.title,
+      storage: preset.storage,
+      trayCount: preset.trayCount,
+      weightKg: preset.weightKg,
+      estimatedMeals: preset.estimatedMeals,
+      elapsedMinutes: preset.elapsedMinutes,
+      heldWarmSince: preset.heldWarmSince,
+      description: preset.description,
+      freshnessGenerated: true,
+      shortenedMinutes: 0,
+    });
   };
 
   const handleOpenCamera = async () => {
@@ -257,7 +328,7 @@ export const Screen1DonorPost: React.FC = () => {
         setIsCameraOpen(true);
         return;
       } catch {
-        // Fall back to native file/camera picker when camera permission is unavailable
+        // Fall back to file/camera picker
       }
     }
     photoInputRef.current?.click();
@@ -286,7 +357,7 @@ export const Screen1DonorPost: React.FC = () => {
         '3 covered trays of hot Samba rice with dhal & chicken curry, freshly packed at closing.',
     });
 
-    setGenerateWarning(null);
+    setStepWarning(null);
     updateDonorDraft({
       photoCaptured: true,
       photoDataUrl: dataUrl,
@@ -303,7 +374,7 @@ export const Screen1DonorPost: React.FC = () => {
     reader.onload = () => {
       const dataUrl = typeof reader.result === 'string' ? reader.result : null;
       setPendingInferredPhoto(inferFromFilename(file.name));
-      setGenerateWarning(null);
+      setStepWarning(null);
       updateDonorDraft({
         photoCaptured: true,
         photoDataUrl: dataUrl,
@@ -335,7 +406,7 @@ export const Screen1DonorPost: React.FC = () => {
           ? 'පියන් වසා ඇති තැටි, සම්බා බත් සහ පරිප්පු කුකුළු මස්.'
           : 'Packed warm with separate sealed gravy lids, ready for pickup.';
 
-      setGenerateWarning(null);
+      setStepWarning(null);
       updateDonorDraft({
         voiceTranscript: spoken || recordedFallback,
         voiceAudioName: null,
@@ -343,7 +414,6 @@ export const Screen1DonorPost: React.FC = () => {
       return;
     }
 
-    // Start unlimited voice recording
     capturedSpeechRef.current = '';
     setVoiceElapsedSeconds(0);
     setIsRecordingVoice(true);
@@ -405,7 +475,9 @@ export const Screen1DonorPost: React.FC = () => {
   };
 
   const handleToggleAllergen = (tag: AllergenTag) => {
-    const current = draft.allergenTags?.length ? draft.allergenTags : (['unknown'] as AllergenTag[]);
+    const current = draft.allergenTags?.length
+      ? draft.allergenTags
+      : (['unknown'] as AllergenTag[]);
     let next: AllergenTag[];
 
     if (tag === 'unknown' || tag === 'none') {
@@ -415,7 +487,6 @@ export const Screen1DonorPost: React.FC = () => {
       const toggled = specific.includes(tag)
         ? specific.filter((x) => x !== tag)
         : [...specific, tag];
-      // Deselecting all specific allergens falls back to Unknown (caution) so allergens are never blank
       next = toggled.length > 0 ? toggled : ['unknown'];
     }
 
@@ -425,24 +496,33 @@ export const Screen1DonorPost: React.FC = () => {
     });
   };
 
-  const storages: { id: StorageType; label: string; name: string; temp: string }[] = [
+  const storages: {
+    id: StorageType;
+    name: string;
+    temp: string;
+    icon: React.ReactNode;
+    activeBg: string;
+  }[] = [
     {
       id: 'hot',
-      label: t.storHot,
       name: t.storHot.replace(/\s*\([^)]*\)/, ''),
       temp: '>60°C',
+      icon: <Flame className="w-5 h-5" />,
+      activeBg: 'bg-hs-coral text-white',
     },
     {
       id: 'ambient',
-      label: t.storAmbient,
       name: t.storAmbient.replace(/\s*\([^)]*\)/, ''),
       temp: '~29°C',
+      icon: <Sun className="w-5 h-5" />,
+      activeBg: 'bg-hs-yellow text-hs-teal',
     },
     {
       id: 'chilled',
-      label: t.storChilled,
       name: t.storChilled.replace(/\s*\([^)]*\)/, ''),
       temp: '<5°C',
+      icon: <Snowflake className="w-5 h-5" />,
+      activeBg: 'bg-hs-teal text-white',
     },
   ];
 
@@ -452,66 +532,193 @@ export const Screen1DonorPost: React.FC = () => {
 
   const donorListings = state.listings.filter((l) => l.isPrimaryDonor);
 
-  const scrollViewportToTop = () => {
-    const scrollParent = containerRef.current?.closest('main');
-    if (scrollParent) {
-      scrollParent.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  };
-
   const handlePublish = () => {
     const ok = publishDonorListing();
     if (ok) {
+      setStep(1);
       setExpandedQrId(null);
       window.requestAnimationFrame(scrollViewportToTop);
     }
   };
 
-  // TAB 2: PACKETS PROGRESS VIEW (Track all published surplus packs)
-  if (state.donorTab === 'track') {
+  // =========================================================================
+  // TAB 0: FRIENDLY DONOR HOME PAGE (Simple overview for first-time users)
+  // =========================================================================
+  if (state.donorTab === 'home') {
+    const activeCount = donorListings.filter(
+      (l) => l.status === 'open' || l.status === 'claimed' || l.status === 'picked_up'
+    ).length;
+    const deliveredCount = donorListings.filter((l) => l.status === 'delivered').length;
+    const totalSharedMeals =
+      142 +
+      donorListings
+        .filter((l) => l.status === 'delivered')
+        .reduce((sum, l) => sum + (l.confirmedMeals ?? l.estimatedMeals), 0);
+
     return (
-      <div ref={containerRef} className="p-4 space-y-4 pb-6">
-        <div className="flex items-center justify-between gap-2">
+      <div ref={containerRef} className="px-4 pt-1 pb-7 space-y-4 animate-hs-in">
+        {/* Warm Welcome Hero */}
+        <section className="rounded-3xl p-5 bg-hs-yellow-soft flex items-center gap-3.5">
+          <FoodTrayIllustration className="w-20 h-20 shrink-0 animate-hs-float" />
+          <div className="space-y-1 min-w-0">
+            <h1 className="text-xl font-black text-hs-teal leading-tight">{t.dHomeHi}</h1>
+            <p className="text-xs font-semibold text-hs-charcoal/85 leading-relaxed">
+              {t.dHomeDesc}
+            </p>
+          </div>
+        </section>
+
+        {/* Primary Action Card: Share Surplus Food */}
+        <section className="hs-card p-5 space-y-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-hs-peach-soft text-hs-coral">
+              {t.dHomeBadge}
+            </span>
+            <span className="text-[11px] font-bold text-hs-muted truncate">Nugegoda</span>
+          </div>
           <div>
-            <h1 className="text-base font-semibold text-ink leading-tight">My Surplus Packets</h1>
-            <p className="text-xs text-ink-muted mt-0.5">{t.s1Subtitle}</p>
+            <h2 className="text-lg font-black text-hs-teal leading-snug">
+              {t.dHomeCtaTitle}
+            </h2>
+            <p className="text-xs text-hs-muted mt-1 leading-relaxed">
+              {t.dHomeCtaDesc}
+            </p>
           </div>
           <button
             type="button"
             onClick={() => {
+              setStep(1);
               setDonorTab('post');
               window.requestAnimationFrame(scrollViewportToTop);
             }}
-            className="min-h-[38px] px-3 rounded-xl bg-safe hover:bg-emerald-900 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="w-full min-h-[54px] rounded-full bg-hs-coral hover:bg-hs-coral-dark text-white text-sm font-extrabold shadow-sm flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer"
           >
-            <PlusCircle className="w-3.5 h-3.5" />
-            New pack
+            <PlusCircle className="w-5 h-5" />
+            {t.dHomeCtaBtn}
+          </button>
+        </section>
+
+        {/* AI-3 Gentle Surplus Forecast (Simulated AI with honest limit) */}
+        <section className="rounded-3xl p-4 bg-hs-lavender space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-hs-teal">
+              <Sparkles className="w-4 h-4 text-hs-lavender-dark" />
+              {t.dHomeForecastTitle}
+            </span>
+            <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-white/80 text-hs-lavender-dark shrink-0">
+              {t.dHomeForecastTag}
+            </span>
+          </div>
+          <p className="text-xs font-semibold text-hs-charcoal leading-relaxed">
+            {t.dHomeForecastBody}
+          </p>
+          <p className="text-[11px] font-medium text-hs-muted flex items-center gap-1.5">
+            <ShieldCheck className="w-3.5 h-3.5 text-hs-teal shrink-0" />
+            {t.dHomeForecastLimit}
+          </p>
+        </section>
+
+        {/* Tonight's Packets Quick Link */}
+        <button
+          type="button"
+          onClick={() => setDonorTab('track')}
+          className="w-full hs-card-sm p-4 flex items-center justify-between gap-3 text-left hover:bg-white/80 transition active:scale-[0.99] cursor-pointer"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-11 h-11 rounded-full bg-hs-green-soft text-hs-teal flex items-center justify-center shrink-0">
+              <PackageCheck className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-extrabold text-hs-teal leading-tight">
+                {donorListings.length === 0
+                  ? t.dHomeNoPacks
+                  : `${donorListings.length} ${t.dHomePacksTonight}`}
+              </p>
+              <p className="text-xs font-medium text-hs-muted mt-0.5 truncate">
+                {activeCount > 0 || deliveredCount > 0 ? t.s1PacketsHint : t.dHomeTrackHint}
+              </p>
+            </div>
+          </div>
+          <ArrowRight className="w-4 h-4 text-hs-coral shrink-0" />
+        </button>
+
+        {/* Verified Safe Donor Record (Donor Gamification) */}
+        <section className="rounded-3xl p-4 bg-hs-green-soft flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-full bg-hs-teal text-hs-yellow flex items-center justify-center shrink-0">
+              <Award className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs font-extrabold text-hs-teal">{t.dHomeBadgeTitle}</p>
+              <p className="text-[11px] font-semibold text-hs-charcoal/80 countdown">
+                {totalSharedMeals} {t.dHomeBadgeSub}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setDonorTab('messages')}
+            className="shrink-0 px-3 py-1.5 rounded-full bg-white text-hs-teal text-[11px] font-extrabold shadow-xs cursor-pointer"
+          >
+            {t.navReceipts}
+          </button>
+        </section>
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // TAB 2: BRIEF & EXPANDABLE PACKETS TRACKING VIEW
+  // =========================================================================
+  if (state.donorTab === 'track') {
+    return (
+      <div ref={containerRef} className="px-4 pt-2 pb-7 space-y-4 animate-hs-in">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h1 className="text-xl font-extrabold text-hs-teal leading-tight">
+              {t.s1PacketsTitle}
+            </h1>
+            <p className="text-xs font-medium text-hs-muted mt-0.5">
+              {donorListings.length > 0 ? t.s1PacketsHint : t.s1Subtitle}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setStep(1);
+              setDonorTab('post');
+              window.requestAnimationFrame(scrollViewportToTop);
+            }}
+            className="min-h-[40px] px-4 rounded-full bg-hs-coral hover:bg-hs-coral-dark text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xs transition active:scale-95 cursor-pointer"
+          >
+            <PlusCircle className="w-4 h-4" />
+            {t.s1NewBtn}
           </button>
         </div>
 
         {donorListings.length === 0 ? (
-          <div className="bg-white rounded-2xl p-6 border border-slate-200 text-center space-y-3">
-            <div className="w-11 h-11 rounded-full bg-safe-soft text-safe flex items-center justify-center mx-auto">
-              <PackageCheck className="w-5 h-5" />
-            </div>
-            <div className="space-y-1">
-              <p className="text-sm font-semibold text-ink">No active surplus packets yet</p>
-              <p className="text-xs text-ink-muted leading-relaxed">
-                Snap a tray photo on the Post tab to publish a Freshness Window and track rider
-                pickup here.
+          <div className="hs-card p-6 text-center space-y-4">
+            <FoodTrayIllustration className="w-24 h-24 mx-auto animate-hs-float" />
+            <div className="space-y-1.5">
+              <h2 className="text-lg font-extrabold text-hs-teal">{t.s1EmptyTitle}</h2>
+              <p className="text-xs text-hs-muted leading-relaxed max-w-[260px] mx-auto">
+                {t.s1EmptyDesc}
               </p>
             </div>
             <button
               type="button"
-              onClick={() => setDonorTab('post')}
-              className="w-full min-h-[48px] rounded-xl bg-safe hover:bg-emerald-900 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              onClick={() => {
+                setStep(1);
+                setDonorTab('post');
+              }}
+              className="w-full min-h-[52px] rounded-full bg-hs-coral hover:bg-hs-coral-dark text-white text-sm font-extrabold inline-flex items-center justify-center gap-2 shadow-sm transition active:scale-[0.98] cursor-pointer"
             >
-              <PlusCircle className="w-4 h-4" />
-              Post Surplus Pack
+              <PlusCircle className="w-5 h-5" />
+              {t.dHomeCtaBtn}
             </button>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-3">
             {donorListings.map((listing, batchIdx) => {
               const liveFreshness = calculateFreshnessWindow({
                 category: listing.category,
@@ -523,70 +730,73 @@ export const Screen1DonorPost: React.FC = () => {
               });
               const hubInfo = selectActiveRecipientHub(liveFreshness.remainingMinutes);
               const status = listing.status;
+              const isExpanded = expandedPacketId === listing.id;
 
               const stepIndex =
                 status === 'delivered'
                   ? 4
                   : status === 'picked_up'
-                    ? 3
-                    : status === 'claimed'
-                      ? 2
-                      : 1;
+                  ? 3
+                  : status === 'claimed'
+                  ? 2
+                  : 1;
 
               const statusConfig =
                 status === 'delivered'
                   ? {
-                    bg: 'bg-safe-soft border-safe/30',
-                    badge: 'bg-safe text-white',
-                    badgeText: 'Delivered & Verified',
-                    headline: 'Meals arrived safely at kitchen',
-                    subline: `Confirmed by ${hubInfo.hub.contactName} (${hubInfo.hub.hubName}).`,
-                  }
-                  : status === 'picked_up'
-                    ? {
-                      bg: 'bg-safe-soft border-safe/30',
-                      badge: 'bg-safe text-white',
-                      badgeText: 'Picked Up · En Route',
-                      headline: `${state.volunteer.name} is delivering to ${hubInfo.hub.area}`,
-                      subline: `Handoff verified via ${listing.handoffMethod?.toUpperCase() ?? 'QR'
-                        }. Awaiting kitchen SMS reply.`,
+                      headerBg: 'bg-hs-green-soft',
+                      badge: 'bg-hs-teal text-white',
+                      badgeText: 'Delivered',
+                      headline: 'Meals arrived safely!',
+                      subline: `Confirmed by ${hubInfo.hub.contactName} (${hubInfo.hub.hubName}).`,
                     }
-                    : status === 'claimed'
-                      ? {
-                        bg: 'bg-safe-soft border-safe/35',
-                        badge: 'bg-safe text-white',
-                        badgeText: 'Rider Confirmed',
-                        headline: `${state.volunteer.name} (Scooter) is on the way`,
-                        subline: `ETA ~8 mins to ${listing.pickupGate}. Keep trays sealed and ready.`,
-                      }
-                      : status === 'expired'
-                        ? {
-                          bg: 'bg-danger-soft border-danger/35',
-                          badge: 'bg-danger text-white',
-                          badgeText: 'Window Closed',
-                          headline: 'Freshness window reached 0m',
-                          subline: 'Auto-closed to protect recipient food safety.',
-                        }
-                        : {
-                          bg: 'bg-safe-soft border-safe/30',
-                          badge: 'bg-safe text-white',
-                          badgeText: 'Window Live',
-                          headline: 'Notifying nearby scooter riders',
-                          subline:
-                            'Live in Moratuwa–Nugegoda corridor. Expected pickup within 10–15 mins.',
-                        };
+                  : status === 'picked_up'
+                  ? {
+                      headerBg: 'bg-hs-lavender',
+                      badge: 'bg-hs-teal text-white',
+                      badgeText: 'On the Way',
+                      headline: `${state.volunteer.name} is heading to ${hubInfo.hub.area}`,
+                      subline: `Verified via ${listing.handoffMethod?.toUpperCase() ?? 'QR'}. Waiting for kitchen SMS.`,
+                    }
+                  : status === 'claimed'
+                  ? {
+                      headerBg: 'bg-hs-yellow-soft',
+                      badge: 'bg-hs-coral text-white',
+                      badgeText: 'Rider Coming',
+                      headline: `${state.volunteer.name} is coming to pick up`,
+                      subline: `ETA ~8 mins to ${listing.pickupGate}. Keep trays sealed.`,
+                    }
+                  : status === 'expired'
+                  ? {
+                      headerBg: 'bg-hs-peach-soft',
+                      badge: 'bg-danger text-white',
+                      badgeText: 'Closed',
+                      headline: 'Freshness window reached 0m',
+                      subline: 'Auto-closed to keep recipients safe.',
+                    }
+                  : {
+                      headerBg: 'bg-hs-green-soft',
+                      badge: 'bg-hs-teal text-white',
+                      badgeText: 'Window Live',
+                      headline: 'Looking for a nearby rider',
+                      subline: 'Visible in Moratuwa–Nugegoda corridor. Usually picked up in 10–15m.',
+                    };
 
               const timelineSteps = [
-                { id: 1, label: 'Published', detail: `${listing.weightKg} kg · ~${listing.estimatedMeals} meals` },
+                {
+                  id: 1,
+                  label: 'Published',
+                  detail: `${listing.weightKg} kg · ~${listing.estimatedMeals} meals`,
+                },
                 {
                   id: 2,
                   label: 'Rider Claimed',
-                  detail: stepIndex >= 2 ? `${state.volunteer.name} · Scooter` : 'Matching rider...',
+                  detail: stepIndex >= 2 ? `${state.volunteer.name} · Scooter` : 'Matching...',
                 },
                 {
                   id: 3,
                   label: 'QR / PIN Handoff',
-                  detail: stepIndex >= 3 ? 'Responsibility transferred' : `PIN ${listing.backupPin} ready`,
+                  detail: stepIndex >= 3 ? 'Transferred safely' : `PIN ${listing.backupPin}`,
                 },
                 {
                   id: 4,
@@ -594,7 +804,7 @@ export const Screen1DonorPost: React.FC = () => {
                   detail:
                     stepIndex >= 4
                       ? `${listing.confirmedMeals ?? listing.estimatedMeals} meals verified`
-                      : hubInfo.hub.hubName,
+                      : hubInfo.hub.area,
                 },
               ];
 
@@ -610,221 +820,242 @@ export const Screen1DonorPost: React.FC = () => {
               const qrOpen = expandedQrId === listing.id;
 
               return (
-                <article
-                  key={listing.id}
-                  className="bg-white rounded-2xl border border-slate-200 overflow-hidden space-y-0"
-                >
-                  {/* Batch Status Header */}
-                  <div className={`p-3.5 border-b space-y-2 ${statusConfig.bg}`}>
+                <article key={listing.id} className="hs-card overflow-hidden">
+                  {/* Brief Always-Visible Summary Header (Tap to Expand) */}
+                  <button
+                    type="button"
+                    onClick={() => setExpandedPacketId(isExpanded ? null : listing.id)}
+                    aria-expanded={isExpanded}
+                    className={`w-full p-4 text-left space-y-2.5 transition cursor-pointer ${
+                      isExpanded ? statusConfig.headerBg : 'bg-white hover:bg-hs-cream-light/50'
+                    }`}
+                  >
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${statusConfig.badge}`}>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full shrink-0 ${statusConfig.badge}`}
+                        >
                           {statusConfig.badgeText}
                         </span>
                         {donorListings.length > 1 && (
-                          <span className="text-[11px] font-medium text-ink-muted countdown">
+                          <span className="text-[11px] font-bold text-hs-muted countdown">
                             Pack #{donorListings.length - batchIdx}
                           </span>
                         )}
                       </div>
-                      {status !== 'delivered' && (
-                        <span className="text-xs font-bold text-ink countdown flex items-center gap-1">
-                          <Clock className="w-3.5 h-3.5 text-safe" />
-                          {liveFreshness.isExpired
-                            ? '0m left'
-                            : `${formatMinutesToClock(liveFreshness.remainingMinutes)} left`}
+
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {status !== 'delivered' && (
+                          <span className="text-xs font-extrabold text-hs-teal countdown inline-flex items-center gap-1 bg-hs-cream-light px-2.5 py-0.5 rounded-full">
+                            <Clock className="w-3 h-3 text-hs-coral" />
+                            {liveFreshness.isExpired
+                              ? '0m'
+                              : formatMinutesToClock(liveFreshness.remainingMinutes)}
+                          </span>
+                        )}
+                        <span className="w-7 h-7 rounded-full bg-hs-cream-light text-hs-teal flex items-center justify-center">
+                          {isExpanded ? (
+                            <ChevronUp className="w-4 h-4" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4" />
+                          )}
                         </span>
-                      )}
+                      </div>
                     </div>
 
                     <div>
-                      <h2 className="text-sm font-semibold text-ink leading-snug">
-                        {statusConfig.headline}
+                      <h2 className="text-sm font-extrabold text-hs-teal leading-snug truncate">
+                        {listing.title}
                       </h2>
-                      <p className="text-xs text-ink-muted mt-0.5 leading-snug">
-                        {statusConfig.subline}
+                      <p className="text-xs font-medium text-hs-muted mt-0.5 countdown">
+                        {listing.weightKg} kg · ~{listing.estimatedMeals} meals ·{' '}
+                        {statusConfig.headline}
                       </p>
                     </div>
 
                     {status !== 'delivered' && (
-                      <div className="w-full h-1.5 rounded-full bg-white/85 overflow-hidden border border-black/10">
+                      <div className="w-full h-1.5 rounded-full bg-hs-cream overflow-hidden">
                         <div
-                          className={`h-full transition-[width] duration-300 ${liveFreshness.band === 'safe'
-                              ? 'bg-safe'
+                          className={`h-full rounded-full transition-[width] duration-300 ${
+                            liveFreshness.band === 'safe'
+                              ? 'bg-hs-teal'
                               : liveFreshness.band === 'warn'
-                                ? 'bg-warn'
-                                : 'bg-danger'
-                            }`}
+                              ? 'bg-hs-coral'
+                              : 'bg-danger'
+                          }`}
                           style={{ width: `${liveFreshness.percentRemaining}%` }}
                         />
                       </div>
                     )}
-                  </div>
+                  </button>
 
-                  {/* Batch Body */}
-                  <div className="p-3.5 space-y-3">
-                    {/* Dish & Door Summary */}
-                    <div className="space-y-1">
-                      <p className="text-xs font-semibold text-ink">
-                        {listing.title} · <span className="countdown">{listing.weightKg} kg</span>
-                      </p>
-                      <p className="text-[11px] text-ink-muted flex items-start gap-1.5">
-                        <DoorOpen className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                  {/* Expanded Details Body */}
+                  {isExpanded && (
+                    <div className="p-4 pt-3 space-y-4 border-t border-hs-cream animate-hs-in">
+                      <p className="text-xs text-hs-muted flex items-start gap-1.5">
+                        <DoorOpen className="w-4 h-4 text-hs-coral shrink-0 mt-0.5" />
                         <span>{listing.pickupGate}</span>
                       </p>
-                    </div>
 
-                    {/* 4-Step Live Progress */}
-                    <div className="space-y-2 pt-1 border-t border-slate-100">
-                      {timelineSteps.map((step) => {
-                        const done = step.id <= stepIndex;
-                        const current = step.id === stepIndex && status !== 'delivered';
-                        return (
-                          <div key={step.id} className="flex items-start gap-2.5">
-                            <span
-                              className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 text-[10px] font-semibold ${done
-                                  ? 'bg-safe text-white'
-                                  : 'bg-slate-100 border border-slate-200 text-ink-muted'
-                                }`}
-                            >
-                              {done ? <Check className="w-3 h-3" /> : step.id}
-                            </span>
-                            <div className="min-w-0 flex-1 flex items-baseline justify-between gap-2">
+                      {/* 4-Step Progress */}
+                      <div className="space-y-2.5 pt-2 border-t border-hs-cream">
+                        {timelineSteps.map((s) => {
+                          const done = s.id <= stepIndex;
+                          const current = s.id === stepIndex && status !== 'delivered';
+                          return (
+                            <div key={s.id} className="flex items-center gap-3">
                               <span
-                                className={`text-xs ${current
-                                    ? 'font-semibold text-safe'
-                                    : done
-                                      ? 'font-medium text-ink'
-                                      : 'text-ink-muted'
-                                  }`}
+                                className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-extrabold ${
+                                  done
+                                    ? 'bg-hs-teal text-white'
+                                    : 'bg-hs-cream text-hs-muted'
+                                }`}
                               >
-                                {step.label}
+                                {done ? <Check className="w-3.5 h-3.5" /> : s.id}
                               </span>
-                              <span className="text-[11px] text-ink-muted truncate">
-                                {step.detail}
-                              </span>
+                              <div className="min-w-0 flex-1 flex items-baseline justify-between gap-2">
+                                <span
+                                  className={`text-xs ${
+                                    current
+                                      ? 'font-extrabold text-hs-coral'
+                                      : done
+                                      ? 'font-bold text-hs-teal'
+                                      : 'text-hs-muted'
+                                  }`}
+                                >
+                                  {s.label}
+                                </span>
+                                <span className="text-[11px] font-semibold text-hs-muted truncate">
+                                  {s.detail}
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* Delivered Safety Summary */}
+                      {status === 'delivered' && (
+                        <div className="p-3.5 rounded-2xl bg-hs-green-soft space-y-3">
+                          <div className="grid grid-cols-3 gap-2 text-center">
+                            <div className="bg-white rounded-xl py-2 px-1">
+                              <p className="text-base font-black text-hs-teal countdown">
+                                {listing.confirmedMeals ?? listing.estimatedMeals}
+                              </p>
+                              <p className="text-[10px] font-bold text-hs-muted">Meals</p>
+                            </div>
+                            <div className="bg-white rounded-xl py-2 px-1">
+                              <p className="text-base font-black text-hs-teal countdown">
+                                {listing.weightKg} kg
+                              </p>
+                              <p className="text-[10px] font-bold text-hs-muted">Rescued</p>
+                            </div>
+                            <div className="bg-white rounded-xl py-2 px-1">
+                              <p className="text-base font-black text-hs-coral countdown">
+                                {listing.minutesBeforeCloseAtDelivery ?? 22}m
+                              </p>
+                              <p className="text-[10px] font-bold text-hs-muted">To spare</p>
                             </div>
                           </div>
-                        );
-                      })}
-                    </div>
-
-                    {/* Delivered Safety Record */}
-                    {status === 'delivered' && (
-                      <div className="p-3 rounded-xl bg-safe-soft/70 border border-safe/20 space-y-2">
-                        <div className="grid grid-cols-3 gap-1.5 text-center">
-                          <div>
-                            <p className="text-sm font-bold text-ink countdown">
-                              {listing.confirmedMeals ?? listing.estimatedMeals}
-                            </p>
-                            <p className="text-[10px] text-ink-muted">Meals</p>
-                          </div>
-                          <div>
-                            <p className="text-sm font-bold text-ink countdown">
-                              {listing.weightKg} kg
-                            </p>
-                            <p className="text-[10px] text-ink-muted">Rescued</p>
-                          </div>
-                          <div>
-                            <p className="text-sm font-bold text-safe countdown">
-                              {listing.minutesBeforeCloseAtDelivery ?? 22}m
-                            </p>
-                            <p className="text-[10px] text-ink-muted">To spare</p>
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setDonorTab('messages')}
+                            className="w-full min-h-[42px] rounded-full bg-white text-hs-teal text-xs font-extrabold shadow-xs hover:bg-hs-cream-light transition cursor-pointer"
+                          >
+                            View Kitchen Arrival Note →
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => setDonorTab('messages')}
-                          className="w-full min-h-[36px] rounded-lg bg-white border border-safe/25 text-xs font-semibold text-safe cursor-pointer"
-                        >
-                          View Kitchen SMS Proof →
-                        </button>
-                      </div>
-                    )}
+                      )}
 
-                    {/* Pickup PIN + Expandable QR (While Open or Claimed) */}
-                    {(status === 'open' || status === 'claimed') && (
-                      <div className="space-y-2">
-                        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <KeyRound className="w-4 h-4 text-safe shrink-0" />
-                            <div>
-                              <p className="text-[10px] text-ink-muted">Backup PIN</p>
-                              <p className="text-sm font-bold text-ink countdown tracking-wider">
-                                {listing.backupPin}
+                      {/* Pickup PIN + Expandable QR */}
+                      {(status === 'open' || status === 'claimed') && (
+                        <div className="space-y-2.5">
+                          <div className="p-3 rounded-2xl bg-hs-cream-light flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2.5">
+                              <div className="w-9 h-9 rounded-full bg-hs-yellow text-hs-teal flex items-center justify-center shrink-0">
+                                <KeyRound className="w-4 h-4" />
+                              </div>
+                              <div>
+                                <p className="text-[10px] font-bold text-hs-muted uppercase">
+                                  Backup PIN
+                                </p>
+                                <p className="text-base font-black text-hs-teal countdown tracking-wider">
+                                  {listing.backupPin}
+                                </p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setExpandedQrId(qrOpen ? null : listing.id)}
+                              className="min-h-[38px] px-3.5 rounded-full bg-white hover:bg-hs-cream text-hs-teal text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+                            >
+                              <QrCode className="w-4 h-4 text-hs-coral" />
+                              {qrOpen ? 'Hide QR' : 'Show QR'}
+                            </button>
+                          </div>
+
+                          {qrOpen && (
+                            <div className="flex flex-col items-center gap-2 py-3 bg-hs-cream-light rounded-2xl">
+                              <div className="p-3 bg-white rounded-2xl shadow-xs">
+                                <QRCodeSVG value={qrPayload} size={136} level="M" fgColor="#174C4F" />
+                              </div>
+                              <p className="text-xs font-medium text-hs-muted text-center px-4">
+                                Show QR or PIN <strong>{listing.backupPin}</strong> to{' '}
+                                {state.volunteer.name} at pickup
                               </p>
                             </div>
-                          </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Action Buttons */}
+                      <div className="flex items-center gap-2 pt-1">
+                        {status === 'open' && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setScreen(2)}
+                              className="flex-1 min-h-[46px] rounded-full bg-hs-teal hover:bg-hs-teal-dark text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer"
+                            >
+                              <Truck className="w-4 h-4" />
+                              Volunteer Feed
+                              <ArrowRight className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => cancelDonorListing(listing.id)}
+                              className="min-h-[46px] px-4 rounded-full bg-hs-peach-soft hover:bg-hs-peach/40 text-danger text-xs font-extrabold transition cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        )}
+
+                        {status === 'claimed' && (
                           <button
                             type="button"
-                            onClick={() => setExpandedQrId(qrOpen ? null : listing.id)}
-                            className="min-h-[36px] px-2.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer"
+                            onClick={() => setScreen(4)}
+                            className="w-full min-h-[46px] rounded-full bg-hs-coral hover:bg-hs-coral-dark text-white text-xs font-extrabold inline-flex items-center justify-center gap-2 transition active:scale-95 cursor-pointer"
                           >
-                            <QrCode className="w-3.5 h-3.5" />
-                            {qrOpen ? 'Hide QR' : 'Show QR'}
+                            <QrCode className="w-4 h-4" />
+                            Go to QR / PIN Handoff
+                            <ArrowRight className="w-4 h-4" />
                           </button>
-                        </div>
+                        )}
 
-                        {qrOpen && (
-                          <div className="flex flex-col items-center gap-1.5 py-2">
-                            <div className="p-2 bg-white rounded-xl border border-slate-200">
-                              <QRCodeSVG value={qrPayload} size={128} level="M" />
-                            </div>
-                            <p className="text-[11px] text-ink-muted text-center">
-                              Show QR or PIN {listing.backupPin} to {state.volunteer.name} at pickup
-                            </p>
-                          </div>
+                        {status === 'picked_up' && (
+                          <button
+                            type="button"
+                            onClick={() => setKitchenTab('sms')}
+                            className="w-full min-h-[46px] rounded-full bg-hs-teal hover:bg-hs-teal-dark text-white text-xs font-extrabold inline-flex items-center justify-center gap-2 transition active:scale-95 cursor-pointer"
+                          >
+                            View Kitchen SMS Confirmation
+                            <ArrowRight className="w-4 h-4" />
+                          </button>
                         )}
                       </div>
-                    )}
-
-                    {/* Action Buttons */}
-                    <div className="flex items-center gap-2 pt-1">
-                      {status === 'open' && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => setRole('volunteer')}
-                            className="flex-1 min-h-[44px] rounded-xl bg-safe hover:bg-emerald-900 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                          >
-                            <Truck className="w-3.5 h-3.5" />
-                            Volunteer Feed
-                            <ArrowRight className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => cancelDonorListing(listing.id)}
-                            className="min-h-[44px] px-3 rounded-xl bg-white hover:bg-danger-soft border border-slate-200 text-xs font-semibold text-danger transition-colors cursor-pointer"
-                          >
-                            Cancel
-                          </button>
-                        </>
-                      )}
-
-                      {status === 'claimed' && (
-                        <button
-                          type="button"
-                          onClick={() => setScreen(4)}
-                          className="w-full min-h-[44px] rounded-xl bg-safe hover:bg-emerald-900 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                        >
-                          <QrCode className="w-3.5 h-3.5" />
-                          Proceed to Trust-Chain Handoff
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-
-                      {status === 'picked_up' && (
-                        <button
-                          type="button"
-                          onClick={() => setRole('kitchen')}
-                          className="w-full min-h-[44px] rounded-xl bg-safe hover:bg-emerald-900 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                        >
-                          View Kitchen SMS Confirmation
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </button>
-                      )}
                     </div>
-                  </div>
+                  )}
                 </article>
               );
             })}
@@ -834,53 +1065,53 @@ export const Screen1DonorPost: React.FC = () => {
     );
   }
 
+  // =========================================================================
   // TAB 3: KITCHEN SMS & ARRIVAL RECEIPTS VIEW
+  // =========================================================================
   if (state.donorTab === 'messages') {
     const deliveredBatches = donorListings.filter((l) => l.status === 'delivered');
 
     return (
-      <div ref={containerRef} className="p-4 space-y-4 pb-6">
-        <div className="flex items-center justify-between gap-2">
+      <div ref={containerRef} className="px-4 pt-2 pb-7 space-y-5 animate-hs-in">
+        <div className="flex items-start justify-between gap-2">
           <div>
-            <h1 className="text-base font-semibold text-ink leading-tight">
-              Kitchen SMS &amp; Receipts
+            <h1 className="text-xl font-extrabold text-hs-teal leading-tight">
+              {t.s1ReceiptsTitle}
             </h1>
-            <p className="text-xs text-ink-muted mt-0.5">
-              Dignity-safe arrival confirmations (no recipient photos)
+            <p className="text-xs font-medium text-hs-muted mt-0.5">
+              {t.s1ReceiptsSub}
             </p>
           </div>
-          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-ink-muted bg-white border border-slate-200 px-2 py-1 rounded-lg">
-            <CameraOff className="w-3 h-3" />
-            Text only
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-hs-teal bg-hs-lavender px-3 py-1 rounded-full shrink-0">
+            <CameraOff className="w-3.5 h-3.5" />
+            {t.s1TextOnly}
           </span>
         </div>
 
-        {/* Verified Kitchen Notes from Delivered Batches */}
         {deliveredBatches.length > 0 && (
-          <section className="space-y-2.5">
-            <h2 className="text-xs font-semibold text-ink">Verified Arrival Notes</h2>
+          <section className="space-y-3">
+            <h2 className="text-xs font-extrabold text-hs-muted uppercase tracking-wider">
+              {t.s1VerifiedNotes}
+            </h2>
             {deliveredBatches.map((item) => {
               const hubInfo = selectActiveRecipientHub(
                 item.minutesBeforeCloseAtDelivery ?? 22
               );
               return (
-                <div
-                  key={item.id}
-                  className="bg-white rounded-2xl p-3.5 border border-safe/30 space-y-2"
-                >
+                <div key={item.id} className="hs-card p-4 bg-hs-green-soft space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-safe flex items-center gap-1.5">
-                      <CheckCircle2 className="w-4 h-4" />
+                    <span className="text-xs font-extrabold text-hs-teal flex items-center gap-1.5">
+                      <CheckCircle2 className="w-4 h-4 text-hs-coral" />
                       {item.confirmedMeals ?? item.estimatedMeals} meals confirmed
                     </span>
-                    <span className="text-[11px] text-ink-muted countdown">
-                      {item.weightKg} kg · {item.minutesBeforeCloseAtDelivery ?? 22}m to spare
+                    <span className="text-[11px] font-bold text-hs-teal/80 countdown bg-white/80 px-2.5 py-0.5 rounded-full">
+                      {item.weightKg} kg · {item.minutesBeforeCloseAtDelivery ?? 22}m spare
                     </span>
                   </div>
-                  <p className="text-xs text-ink leading-relaxed">
-                    "{item.kitchenNote ?? 'Warm trays arrived safely on time. Thank you!'}"
+                  <p className="text-sm font-medium text-hs-teal leading-relaxed">
+                    &ldquo;{item.kitchenNote ?? 'Warm trays arrived safely on time. Thank you!'}&rdquo;
                   </p>
-                  <p className="text-[11px] text-ink-muted">
+                  <p className="text-xs font-bold text-hs-muted">
                     — {hubInfo.hub.contactName}, {hubInfo.hub.hubName}
                   </p>
                 </div>
@@ -889,599 +1120,684 @@ export const Screen1DonorPost: React.FC = () => {
           </section>
         )}
 
-        {/* Live Partner Kitchen SMS Thread Preview */}
-        <section className="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-2.5">
+        <section className="hs-card p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-ink flex items-center gap-1.5">
-              <MessageSquareText className="w-4 h-4 text-safe" />
-              Partner Kitchen SMS Feed
+            <span className="text-sm font-extrabold text-hs-teal flex items-center gap-2">
+              <MessageSquareText className="w-4 h-4 text-hs-coral" />
+              Partner Kitchen SMS
             </span>
-            <span className="text-[11px] text-ink-muted countdown">
-              {state.kitchenMessages.length} msg
-              {state.kitchenMessages.length === 1 ? '' : 's'}
+            <span className="text-[11px] font-bold text-hs-muted bg-hs-cream-light px-2.5 py-0.5 rounded-full countdown">
+              {state.kitchenMessages.length} msg{state.kitchenMessages.length === 1 ? '' : 's'}
             </span>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {state.kitchenMessages.map((msg) => {
               const fromKitchen = msg.sender === 'fathima';
               return (
                 <div
                   key={msg.id}
-                  className={`p-2.5 rounded-xl border text-xs space-y-1 ${fromKitchen
-                      ? 'bg-safe-soft/80 border-safe/25'
-                      : 'bg-slate-50 border-slate-200'
-                    }`}
+                  className={`p-3.5 rounded-2xl text-xs space-y-1.5 ${
+                    fromKitchen ? 'bg-hs-green-soft' : 'bg-hs-cream-light'
+                  }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-semibold text-ink">
-                      {fromKitchen ? 'Fathima (Partner Kitchen)' : 'AYU Corridor Bot'}
+                    <span className="text-[11px] font-extrabold text-hs-teal">
+                      {fromKitchen ? 'Fathima (Partner Kitchen)' : 'AYU Helper'}
                     </span>
-                    <span className="text-[10px] text-ink-muted countdown">{msg.time}</span>
+                    <span className="text-[10px] font-semibold text-hs-muted countdown">
+                      {msg.time}
+                    </span>
                   </div>
                   {msg.tag && (
-                    <span className="inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white border border-slate-200 text-ink-muted">
+                    <span className="inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-white text-hs-teal">
                       {msg.tag}
                     </span>
                   )}
-                  <p className="text-xs text-ink leading-relaxed">{msg.text}</p>
+                  <p className="text-xs text-hs-charcoal leading-relaxed">{msg.text}</p>
                 </div>
               );
             })}
           </div>
         </section>
 
-        {/* Jump to Fathima's Interactive SMS Screen to Test Confirming */}
         <button
           type="button"
-          onClick={() => setRole('kitchen')}
-          className="w-full min-h-[48px] rounded-2xl bg-safe hover:bg-emerald-900 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+          onClick={() => setKitchenTab('sms')}
+          className="w-full min-h-[52px] rounded-full bg-hs-teal hover:bg-hs-teal-dark text-white text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm transition active:scale-[0.98] cursor-pointer"
         >
-          Open Partner Kitchen SMS Simulator (Screen 5)
+          {t.s1OpenKitchenSms}
           <ArrowRight className="w-4 h-4" />
         </button>
       </div>
     );
   }
 
-  // TAB 1: QUICK POST FORM (Upload food details)
+  // =========================================================================
+  // TAB 1: HEADSPACE-STYLE 4-STEP GUIDED DONOR POST WIZARD
+  // =========================================================================
+  const maxReachable = draft.freshnessGenerated ? 4 : draft.photoCaptured || draft.voiceTranscript ? 2 : 1;
+
   return (
-    <div ref={containerRef} className="p-4 space-y-4 pb-6">
-      {/* Quiet Screen Header */}
-      <div className="flex items-center justify-between gap-2">
-        <div>
-          <h1 className="text-base font-semibold text-ink leading-tight">{t.s1Title}</h1>
-          <p className="text-xs text-ink-muted mt-0.5">{t.s1Subtitle}</p>
-        </div>
-        <span className="text-xs font-medium text-ink-muted countdown bg-white border border-slate-200 px-2.5 py-1 rounded-lg">
-          {donorListings.length > 0 ? `Pack #${donorListings.length + 1}` : 'PIN 4821'}
-        </span>
-      </div>
+    <div ref={containerRef} className="px-4 pt-1 pb-7 space-y-5">
+      {/* Hidden native photo/camera file input */}
+      <input
+        ref={photoInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        onChange={handlePhotoFileChange}
+        className="hidden"
+      />
 
-      {/* 1. Live Camera Capture + WhatsApp-Style Circular Mic */}
-      <section className="bg-white rounded-2xl p-3 border border-slate-200 space-y-2.5">
-        <input
-          ref={photoInputRef}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          onChange={handlePhotoFileChange}
-          className="hidden"
-        />
+      {/* Step-by-Step Progress Bar */}
+      <StepProgress
+        currentStep={step}
+        totalSteps={4}
+        stepTitle={[t.stepSnapSpeak, t.stepFoodDetails, t.stepSafetyCheck, t.stepFreshness][step - 1]}
+        onBack={() => goToStep(Math.max(1, step - 1))}
+        onStepClick={(s) => goToStep(s)}
+        maxReachableStep={maxReachable}
+      />
 
-        {isCameraOpen ? (
-          <div className="rounded-xl overflow-hidden bg-slate-900 relative">
-            <video
-              ref={videoRef}
-              autoPlay
-              playsInline
-              muted
-              className="w-full h-48 object-cover"
-            />
-            <div className="p-2.5 bg-slate-900/90 flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={stopCameraStream}
-                className="min-h-[40px] px-3 rounded-lg bg-slate-800 text-slate-200 text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleCaptureFromCamera}
-                className="min-h-[40px] px-4 rounded-lg bg-safe hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Camera className="w-4 h-4" />
-                Capture photo
-              </button>
+      {/* ==================== STEP 1: SNAP OR SPEAK ==================== */}
+      {step === 1 && (
+        <div key="step-1" className="space-y-4 animate-hs-in">
+          {/* Warm Welcome Banner */}
+          <div className="flex items-center gap-3 pt-1">
+            <FoodTrayIllustration className="w-20 h-20 shrink-0 animate-hs-float" />
+            <div className="space-y-1">
+              <h1 className="text-xl font-black text-hs-teal leading-tight">
+                {t.s1Title}
+              </h1>
+              <p className="text-xs font-medium text-hs-muted leading-snug">
+                {t.s1Subtitle} · Share tonight&apos;s trays in under a minute.
+              </p>
             </div>
           </div>
-        ) : (
-          <div className="flex items-center gap-3">
-            {/* Left: Camera Viewfinder */}
-            <button
-              type="button"
-              onClick={handleOpenCamera}
-              className={`flex-1 min-h-[104px] rounded-xl border transition-colors relative overflow-hidden flex flex-col items-center justify-center p-2.5 text-center cursor-pointer ${draft.photoCaptured
-                  ? 'border-safe/40 bg-safe-soft/50'
-                  : 'border-dashed border-slate-300 bg-slate-50 hover:bg-slate-100'
-                }`}
-            >
-              {draft.photoDataUrl ? (
-                <>
-                  <img
-                    src={draft.photoDataUrl}
-                    alt="Captured surplus food tray"
-                    className="absolute inset-0 w-full h-full object-cover"
-                  />
-                  <div className="relative z-10 mt-auto w-full flex items-center justify-between gap-1 bg-slate-900/75 text-white px-2 py-1 rounded-lg text-[11px] font-medium">
-                    <span className="truncate">AI-4 scanned</span>
-                    <span className="shrink-0 underline">{t.s1ChangePhoto}</span>
-                  </div>
-                </>
-              ) : draft.photoCaptured ? (
-                <div className="flex flex-col items-center gap-1.5">
-                  <div className="w-9 h-9 rounded-full bg-safe text-white flex items-center justify-center">
-                    <UtensilsCrossed className="w-4 h-4" />
-                  </div>
-                  <span className="text-xs font-semibold text-ink leading-tight">
-                    {draft.photoLabel}
-                  </span>
-                  <span className="text-[11px] font-medium text-safe underline">
-                    {t.s1ChangePhoto}
-                  </span>
-                </div>
-              ) : (
-                <div className="flex flex-col items-center gap-1.5">
-                  <div className="w-10 h-10 rounded-full bg-white border border-slate-200 text-ink flex items-center justify-center">
-                    <Camera className="w-5 h-5" />
-                  </div>
-                  <span className="text-xs font-medium text-ink leading-snug">
-                    {t.s1SnapPhoto}
-                  </span>
-                </div>
-              )}
-            </button>
 
-            {/* Right: Clean WhatsApp-Style Circular Mic Button (Unlimited Duration) */}
-            <div className="shrink-0 flex flex-col items-center justify-center gap-1.5 px-1">
-              <button
-                type="button"
-                onClick={handleToggleVoiceRecord}
-                aria-label={isRecordingVoice ? 'Stop voice recording' : 'Record voice details'}
-                className={`w-14 h-14 rounded-full flex items-center justify-center shadow-sm transition-colors cursor-pointer ${isRecordingVoice
-                    ? 'bg-danger text-white ring-4 ring-danger/20'
-                    : 'bg-safe hover:bg-emerald-900 text-white'
+          {/* Camera & Voice Capture Card */}
+          <section className="hs-card p-4 space-y-4">
+            {isCameraOpen ? (
+              <div className="rounded-2xl overflow-hidden bg-hs-teal relative">
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className="w-full h-52 object-cover"
+                />
+                <div className="p-3 bg-hs-teal flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={stopCameraStream}
+                    className="min-h-[42px] px-4 rounded-full bg-white/15 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCaptureFromCamera}
+                    className="min-h-[42px] px-5 rounded-full bg-hs-yellow text-hs-teal text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Camera className="w-4 h-4" />
+                    Snap Photo
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {/* Large Friendly Camera Area */}
+                <button
+                  type="button"
+                  onClick={handleOpenCamera}
+                  className={`w-full min-h-[138px] rounded-3xl transition-all relative overflow-hidden flex flex-col items-center justify-center p-4 text-center cursor-pointer active:scale-[0.99] ${
+                    draft.photoCaptured
+                      ? 'bg-hs-green-soft border-2 border-hs-teal/25'
+                      : 'bg-hs-cream-light border-2 border-dashed border-hs-peach hover:bg-hs-peach-soft/60'
                   }`}
-              >
-                {isRecordingVoice ? (
-                  <Square className="w-5 h-5 fill-current" />
-                ) : (
-                  <Mic className="w-6 h-6" />
-                )}
-              </button>
-              {isRecordingVoice && (
-                <span className="text-[11px] font-semibold text-danger countdown">
-                  {formatSecondsToMMSS(voiceElapsedSeconds)}
-                </span>
-              )}
-            </div>
-          </div>
-        )}
-      </section>
+                >
+                  {draft.photoDataUrl ? (
+                    <>
+                      <img
+                        src={draft.photoDataUrl}
+                        alt="Captured surplus food tray"
+                        className="absolute inset-0 w-full h-full object-cover"
+                      />
+                      <div className="relative z-10 mt-auto w-full flex items-center justify-between gap-2 bg-hs-teal/85 backdrop-blur-xs text-white px-3.5 py-2 rounded-full text-xs font-bold">
+                        <span className="truncate flex items-center gap-1.5">
+                          <CheckCircle2 className="w-4 h-4 text-hs-yellow" />
+                          {t.s1PhotoReady}
+                        </span>
+                        <span className="shrink-0 underline">{t.s1ChangePhoto}</span>
+                      </div>
+                    </>
+                  ) : draft.photoCaptured ? (
+                    <div className="flex flex-col items-center gap-2">
+                      <div className="w-12 h-12 rounded-full bg-hs-teal text-hs-yellow flex items-center justify-center shadow-xs">
+                        <UtensilsCrossed className="w-6 h-6" />
+                      </div>
+                      <span className="text-sm font-extrabold text-hs-teal leading-tight">
+                        {draft.photoLabel}
+                      </span>
+                      <span className="text-xs font-bold text-hs-coral underline">
+                        {t.s1ChangePhoto}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center gap-2">
+                      <div className="w-14 h-14 rounded-full bg-white text-hs-coral flex items-center justify-center shadow-sm">
+                        <Camera className="w-7 h-7" />
+                      </div>
+                      <span className="text-sm font-extrabold text-hs-teal">
+                        {t.s1SnapPhoto}
+                      </span>
+                      <span className="text-[11px] font-medium text-hs-muted">
+                        {t.s1CameraHint}
+                      </span>
+                    </div>
+                  )}
+                </button>
 
-      {/* 2. Editable Description, Category & Variety */}
-      <section className="bg-white rounded-2xl p-3 border border-slate-200 space-y-3">
-        {/* Editable Description (On-Demand Generate Button + 3s AI Generation State) */}
-        <div>
-          <div className="flex items-center justify-between gap-2 mb-1">
-            <label htmlFor="donor-desc" className="block text-xs font-medium text-ink-muted">
-              {t.s1DescriptionLabel}
-            </label>
-            {draft.description && !isGeneratingDescription && (
-              <button
-                type="button"
-                onClick={handleGenerateDescription}
-                className="text-[11px] font-semibold text-safe hover:underline cursor-pointer"
-              >
-                Regenerate
-              </button>
+                {/* Friendly Voice Note Pill Card */}
+                <div className="p-3 rounded-2xl bg-hs-lavender/70 flex items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1 pl-1">
+                    <p className="text-xs font-extrabold text-hs-teal">
+                      {isRecordingVoice ? t.s1ListeningVoice : t.s1HoldVoice}
+                    </p>
+                    <p className="text-[11px] text-hs-muted truncate mt-0.5">
+                      {isRecordingVoice
+                        ? `${formatSecondsToMMSS(voiceElapsedSeconds)}`
+                        : draft.voiceTranscript
+                        ? draft.voiceTranscript
+                        : t.s1VoiceHint}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleToggleVoiceRecord}
+                    aria-label={isRecordingVoice ? 'Stop voice recording' : 'Record voice details'}
+                    className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 shadow-sm transition active:scale-95 cursor-pointer ${
+                      isRecordingVoice
+                        ? 'bg-danger text-white ring-4 ring-danger/25 animate-pulse'
+                        : 'bg-hs-coral hover:bg-hs-coral-dark text-white'
+                    }`}
+                  >
+                    {isRecordingVoice ? (
+                      <Square className="w-4 h-4 fill-current" />
+                    ) : (
+                      <Mic className="w-5 h-5" />
+                    )}
+                  </button>
+                </div>
+              </div>
             )}
-          </div>
 
-          {isGeneratingDescription ? (
-            <div className="w-full min-h-[68px] rounded-xl border border-safe/30 bg-safe-soft/60 px-3 py-2.5 flex items-center gap-2.5">
-              <Loader2 className="w-4 h-4 text-safe animate-spin shrink-0" />
-              <div className="space-y-0.5">
-                <p className="text-xs font-semibold text-safe">
-                  Generating food description...
-                </p>
-                <p className="text-[11px] text-ink-muted">
-                  AI-4 is reading your{' '}
-                  {draft.photoCaptured && draft.voiceTranscript
-                    ? 'photo and voice note'
-                    : draft.voiceTranscript
-                      ? 'voice note'
-                      : 'tray photo'}
+            {/* 1-Tap Quick Demo Samples (Great for testing without a camera) */}
+            <div className="space-y-2 pt-1">
+              <p className="text-[11px] font-extrabold text-hs-muted uppercase tracking-wider">
+                {t.s1SampleLabel}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {PRIMARY_DONOR_PRESETS.map((preset) => {
+                  const active = draft.activePresetId === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => handleApplySamplePreset(preset)}
+                      className={`px-3 py-1.5 rounded-full text-xs font-bold transition active:scale-95 cursor-pointer ${
+                        active
+                          ? 'bg-hs-teal text-white shadow-xs'
+                          : 'bg-hs-cream hover:bg-hs-yellow-soft text-hs-teal'
+                      }`}
+                    >
+                      {preset.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
+          {/* AI Breathing Loader or Warning */}
+          {isGeneratingDescription && (
+            <div className="hs-card p-4 bg-hs-lavender flex items-center gap-3.5 animate-hs-in">
+              <div className="w-11 h-11 rounded-full bg-hs-yellow flex items-center justify-center shrink-0 animate-hs-breathe">
+                <Sparkles className="w-5 h-5 text-hs-teal" />
+              </div>
+              <div>
+                <p className="text-sm font-extrabold text-hs-teal">Reading your tray...</p>
+                <p className="text-xs text-hs-muted">
+                  AI-4 is preparing the dish details &amp; freshness estimate.
                 </p>
               </div>
             </div>
-          ) : !draft.description ? (
-            <div className="space-y-2">
+          )}
+
+          {stepWarning && (
+            <p
+              role="alert"
+              className="text-xs font-bold text-warn bg-hs-yellow-soft rounded-2xl px-4 py-3 text-center"
+            >
+              {stepWarning}
+            </p>
+          )}
+
+          {/* Primary Continue Button */}
+          <button
+            type="button"
+            disabled={isGeneratingDescription}
+            onClick={() => {
+              if (draft.freshnessGenerated && draft.description) {
+                goToStep(2);
+              } else {
+                runAiGeneration(true);
+              }
+            }}
+            className="w-full min-h-[54px] rounded-full bg-hs-coral hover:bg-hs-coral-dark disabled:opacity-60 text-white text-sm font-extrabold shadow-sm flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer"
+          >
+            <span>{isGeneratingDescription ? t.btnPreparing : t.btnContinueDetails}</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* ==================== STEP 2: FOOD DETAILS ==================== */}
+      {step === 2 && (
+        <div key="step-2" className="space-y-4 animate-hs-in">
+          <div>
+            <h1 className="text-xl font-black text-hs-teal leading-tight">
+              {t.s1DetailsTitle}
+            </h1>
+            <p className="text-xs font-medium text-hs-muted mt-1">
+              {t.s1DetailsSub}
+            </p>
+          </div>
+
+          {/* AI Auto-Filled Description */}
+          <section className="hs-card p-4 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-hs-teal">
+                <span className="px-2 py-0.5 rounded-full bg-hs-lavender text-hs-lavender-dark text-[10px]">
+                  AI-4
+                </span>
+                {t.s1DescriptionLabel}
+              </span>
               <button
                 type="button"
-                onClick={handleGenerateDescription}
-                className="w-full min-h-[48px] rounded-xl bg-safe hover:bg-emerald-900 text-white text-xs font-semibold px-3 py-2.5 flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                onClick={() => runAiGeneration(false)}
+                className="text-xs font-extrabold text-hs-coral hover:underline cursor-pointer"
               >
-                <span>Generate description</span>
-                {(draft.photoCaptured || draft.voiceTranscript) && (
-                  <span className="text-[11px] font-medium text-emerald-200">
-                    (
-                    {draft.photoCaptured && draft.voiceTranscript
-                      ? 'Photo + Voice'
-                      : draft.photoCaptured
-                        ? 'Photo ready'
-                        : 'Voice ready'}
-                    )
-                  </span>
-                )}
+                {t.s1Regenerate}
               </button>
-              {generateWarning && (
-                <p
-                  role="alert"
-                  className="text-xs font-medium text-warn bg-warn-soft/80 border border-warn/30 rounded-lg px-2.5 py-1.5"
-                >
-                  {generateWarning}
-                </p>
-              )}
             </div>
-          ) : (
             <textarea
               id="donor-desc"
               rows={2}
               value={draft.description}
               onChange={(e) => updateDonorDraft({ description: e.target.value })}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-safe focus:outline-none px-3 py-2 text-xs text-ink leading-relaxed resize-none"
+              className="w-full rounded-2xl bg-hs-cream-light focus:bg-white border-2 border-transparent focus:border-hs-teal/30 focus:outline-none px-3.5 py-2.5 text-xs font-medium text-hs-charcoal leading-relaxed resize-none transition"
             />
-          )}
-        </div>
+          </section>
 
-        {/* Trays Stepper + Computed kg/Meals */}
-        <div className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200">
-          <div className="leading-tight space-y-0.5">
-            <p className="text-xs font-semibold text-ink countdown">~{draft.weightKg} kg</p>
-            <p className="text-xs font-medium text-ink-muted countdown">~{draft.estimatedMeals} meals</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => handleTrayStep(-1)}
-              disabled={draft.trayCount <= 1}
-              aria-label="Decrease trays"
-              className="w-9 h-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-ink disabled:opacity-40 cursor-pointer"
-            >
-              <Minus className="w-4 h-4" />
-            </button>
-            <span className="text-sm font-semibold text-ink countdown min-w-[54px] text-center">
-              {draft.trayCount} {draft.trayCount === 1 ? 'tray' : 'trays'}
-            </span>
-            <button
-              type="button"
-              onClick={() => handleTrayStep(1)}
-              disabled={draft.trayCount >= 4}
-              aria-label="Increase trays"
-              className="w-9 h-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-ink disabled:opacity-40 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
+          {/* Friendly Trays Stepper */}
+          <section className="hs-card p-4 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-extrabold text-hs-muted uppercase tracking-wider">
+                {t.s1TraysLabel}
+              </p>
+              <p className="text-base font-black text-hs-teal countdown mt-0.5">
+                ~{draft.weightKg} kg · ~{draft.estimatedMeals} meals
+              </p>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => handleTrayStep(-1)}
+                disabled={draft.trayCount <= 1}
+                aria-label="Decrease trays"
+                className="w-10 h-10 rounded-full bg-hs-cream hover:bg-hs-yellow-soft text-hs-teal flex items-center justify-center disabled:opacity-35 transition active:scale-90 cursor-pointer"
+              >
+                <Minus className="w-4 h-4" />
+              </button>
+              <span className="text-lg font-black text-hs-teal countdown min-w-[28px] text-center">
+                {draft.trayCount}
+              </span>
+              <button
+                type="button"
+                onClick={() => handleTrayStep(1)}
+                disabled={draft.trayCount >= 4}
+                aria-label="Increase trays"
+                className="w-10 h-10 rounded-full bg-hs-teal hover:bg-hs-teal-dark text-white flex items-center justify-center disabled:opacity-35 transition active:scale-90 cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            </div>
+          </section>
 
-        {/* Storage Condition & Cooked Time */}
-        <div className="space-y-2">
-          <span className="block text-xs font-medium text-ink-muted">{t.s1StorageTemp}</span>
-          <div className="grid grid-cols-3 gap-1.5">
-            {storages.map((stor) => {
-              const active = draft.storage === stor.id;
-              return (
-                <button
-                  key={stor.id}
-                  type="button"
-                  onClick={() => updateDonorDraft({ storage: stor.id })}
-                  className={`min-h-[48px] px-1.5 py-1.5 rounded-xl border transition-colors flex flex-col items-center justify-center leading-tight cursor-pointer ${active
-                      ? 'bg-ink text-white border-ink font-semibold'
-                      : 'bg-slate-50 text-ink border-slate-200 hover:bg-slate-100 font-medium'
+          {/* Storage Condition (3 Big Friendly Cards) */}
+          <section className="hs-card p-4 space-y-2.5">
+            <span className="block text-xs font-extrabold text-hs-teal">{t.s1StorageTemp}</span>
+            <div className="grid grid-cols-3 gap-2">
+              {storages.map((stor) => {
+                const active = draft.storage === stor.id;
+                return (
+                  <button
+                    key={stor.id}
+                    type="button"
+                    onClick={() => updateDonorDraft({ storage: stor.id })}
+                    className={`min-h-[76px] p-2.5 rounded-2xl flex flex-col items-center justify-center gap-1 transition-all active:scale-95 cursor-pointer ${
+                      active
+                        ? `${stor.activeBg} shadow-sm`
+                        : 'bg-hs-cream-light text-hs-teal hover:bg-hs-cream'
                     }`}
-                >
-                  <span className="text-xs">{stor.name}</span>
-                  <span
-                    className={`text-[11px] mt-0.5 countdown ${active ? 'text-slate-300' : 'text-ink-muted'
-                      }`}
                   >
-                    {stor.temp}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="space-y-1.5">
-          <span className="block text-xs font-medium text-ink-muted">{t.s1CookedTimeLabel}</span>
-          <div className="grid grid-cols-2 gap-1.5">
-            {cookedIntervals.map((timeOpt) => {
-              const active = activeCookedInterval.id === timeOpt.id;
-              return (
-                <button
-                  key={timeOpt.id}
-                  type="button"
-                  onClick={() =>
-                    updateDonorDraft({
-                      cookedBucketId: timeOpt.id,
-                      heldWarmSince: timeOpt.label,
-                      elapsedMinutes: timeOpt.elapsedMinutes,
-                      shortenedMinutes: 0,
-                    })
-                  }
-                  className={`min-h-[42px] px-2.5 py-1.5 rounded-xl border text-xs font-medium countdown transition-colors cursor-pointer ${active
-                      ? timeOpt.isConservativeEdge
-                        ? 'bg-warn text-white border-warn font-semibold'
-                        : 'bg-ink text-white border-ink font-semibold'
-                      : 'bg-white text-ink border-slate-200 hover:bg-slate-50'
-                    }`}
-                >
-                  {timeOpt.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* 3. Required Donor Check (Mutually Consistent 2-Row Layout) */}
-      <section className="bg-white rounded-2xl p-3 border border-slate-200 space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-ink">{t.s1RequiredCheckTitle}</span>
-          <span className="text-[11px] font-medium text-ink-muted">{t.s1AiNeverGuesses}</span>
-        </div>
-
-        {/* Row 1: Dietary / Kitchen Status (Mutually Exclusive 2-Option Segmented Toggle) */}
-        <div className="space-y-1">
-          <span className="block text-[11px] font-medium text-ink-muted">Dietary / Kitchen</span>
-          <div
-            role="radiogroup"
-            aria-label="Dietary or kitchen status"
-            className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200"
-          >
-            {(
-              [
-                { id: 'halal', label: t.s1HalalOpt, saved: true },
-                { id: 'non_halal', label: t.s1NonHalalOpt, saved: false },
-              ] as { id: HalalStatus; label: string; saved: boolean }[]
-            ).map((opt) => {
-              const active =
-                (draft.halalStatus === 'unconfirmed' ? 'halal' : draft.halalStatus) === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => handleHalalSelect(opt.id)}
-                  className={`min-h-[42px] px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${active
-                      ? 'bg-white text-safe font-semibold shadow-xs ring-1 ring-safe/25'
-                      : 'text-ink-muted hover:text-ink font-medium'
-                    }`}
-                >
-                  <span className="truncate">{opt.label}</span>
-                  {opt.saved && (
+                    {stor.icon}
+                    <span className="text-xs font-extrabold leading-tight">{stor.name}</span>
                     <span
-                      className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full shrink-0 ${active
-                          ? 'bg-safe-soft text-safe'
-                          : 'bg-slate-200/80 text-ink-muted'
-                        }`}
+                      className={`text-[10px] font-bold countdown ${
+                        active ? 'opacity-90' : 'text-hs-muted'
+                      }`}
                     >
-                      Saved
+                      {stor.temp}
                     </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
 
-        {/* Row 2: Allergens (Compact Multi-Select Chips with Safe 'Unknown' Default) */}
-        <div className="space-y-1.5">
-          <span className="block text-[11px] font-medium text-ink-muted">Allergens</span>
-          <div className="flex flex-wrap gap-1.5">
-            {(
-              [
-                { id: 'unknown', label: t.s1UnknownOpt },
-                { id: 'none', label: t.s1NoAllergensOpt },
-                { id: 'dairy_coconut', label: t.s1DairyCoconutOpt },
-                { id: 'nuts', label: 'Nuts' },
-              ] as { id: AllergenTag; label: string }[]
-            ).map((opt) => {
-              const activeTags = draft.allergenTags?.length ? draft.allergenTags : ['unknown'];
-              const active = activeTags.includes(opt.id);
-              const isUnknown = opt.id === 'unknown';
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => handleToggleAllergen(opt.id)}
-                  className={`min-h-[38px] px-2.5 py-1.5 rounded-full border text-xs flex items-center gap-1.5 transition-colors cursor-pointer ${active
-                      ? isUnknown
-                        ? 'bg-warn-soft border-warn text-warn font-semibold'
-                        : 'bg-safe-soft border-safe text-safe font-semibold'
-                      : 'bg-slate-50 border-slate-200 text-ink hover:bg-slate-100 font-medium'
+          {/* Cooked Time (4 Rounded Pills) */}
+          <section className="hs-card p-4 space-y-2.5">
+            <span className="block text-xs font-extrabold text-hs-teal">
+              {t.s1CookedTimeLabel}
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              {cookedIntervals.map((timeOpt) => {
+                const active = activeCookedInterval.id === timeOpt.id;
+                return (
+                  <button
+                    key={timeOpt.id}
+                    type="button"
+                    onClick={() =>
+                      updateDonorDraft({
+                        cookedBucketId: timeOpt.id,
+                        heldWarmSince: timeOpt.label,
+                        elapsedMinutes: timeOpt.elapsedMinutes,
+                        shortenedMinutes: 0,
+                      })
+                    }
+                    className={`min-h-[44px] px-3 py-2 rounded-2xl text-xs font-extrabold countdown transition-all active:scale-95 cursor-pointer ${
+                      active
+                        ? timeOpt.isConservativeEdge
+                          ? 'bg-hs-coral text-white shadow-xs'
+                          : 'bg-hs-teal text-white shadow-xs'
+                        : 'bg-hs-cream-light text-hs-teal hover:bg-hs-cream'
                     }`}
-                >
-                  {active && <Check className="w-3.5 h-3.5 shrink-0" />}
-                  <span>{opt.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* 4. AI-1 Freshness Window Card (Empty Template -> Populated via Generate Description) */}
-      {isGeneratingDescription ? (
-        <section className="rounded-2xl p-3.5 border border-safe/30 bg-safe-soft/50 space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold flex items-center gap-1.5 text-safe">
-              <Clock className="w-4 h-4" />
-              {t.s1FreshnessWindow}
-            </span>
-            <span className="text-[11px] font-medium text-safe">Calculating...</span>
-          </div>
-          <div className="flex items-center gap-2.5 py-2">
-            <Loader2 className="w-4 h-4 text-safe animate-spin shrink-0" />
-            <p className="text-xs text-ink-muted">
-              Estimating safe window from food type, storage &amp; cooked time...
-            </p>
-          </div>
-          <div className="w-full h-2.5 rounded-full bg-white/85 overflow-hidden border border-black/10" />
-          <p className="text-[11px] font-medium text-ink-muted flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-safe shrink-0" />
-            {t.s1AiGuardrailNote}
-          </p>
-        </section>
-      ) : !draft.freshnessGenerated ? (
-        <section className="rounded-2xl p-3.5 border border-dashed border-slate-300 bg-white space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold flex items-center gap-1.5 text-ink-muted">
-              <Clock className="w-4 h-4" />
-              {t.s1FreshnessWindow}
-            </span>
-            <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-ink-muted">
-              Waiting
-            </span>
-          </div>
-
-          <div className="flex items-baseline justify-between">
-            <div className="text-2xl font-bold countdown text-slate-300">-- safe</div>
-            <span className="text-xs font-medium text-slate-400 countdown">--% left</span>
-          </div>
-
-          <div className="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden border border-slate-200" />
-
-          <p className="text-xs text-ink-muted">
-            Capture a photo / voice note and tap <strong>Generate description</strong> above to
-            calculate the safe freshness window.
-          </p>
-
-          <div className="flex items-center gap-2 opacity-50 pointer-events-none">
-            <div className="flex-1 min-h-[48px] px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-ink-muted text-xs font-semibold flex items-center justify-center gap-1.5">
-              <Scissors className="w-4 h-4 shrink-0" />
-              <span>{t.s1ShortenBtn}</span>
+                  >
+                    {timeOpt.label}
+                  </button>
+                );
+              })}
             </div>
-            <div className="min-h-[48px] px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-ink-muted text-xs font-semibold flex items-center justify-center countdown">
-              {t.s1Shorten15Btn}
-            </div>
-          </div>
+          </section>
 
-          <p className="text-[11px] font-medium text-ink-muted flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-safe shrink-0" />
-            {t.s1AiGuardrailNote}
-          </p>
-        </section>
-      ) : (
-        <section className={`rounded-2xl p-3.5 border ${bandStyles.bg} ${bandStyles.border} space-y-2.5`}>
-          <div className="flex items-center justify-between gap-2">
-            <span className={`text-xs font-semibold flex items-center gap-1.5 ${bandStyles.text}`}>
-              <Clock className="w-4 h-4" />
-              {t.s1FreshnessWindow}
-            </span>
-            <span className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full text-white ${bandStyles.bar}`}>
-              {bandStyles.label}
-            </span>
-          </div>
-
-          <div className="flex items-baseline justify-between">
-            <div className={`text-2xl font-bold countdown ${bandStyles.text}`}>
-              {freshness.isExpired ? '0m' : `${formatMinutesToClock(freshness.remainingMinutes)} safe`}
-            </div>
-            <span className="text-xs font-medium text-ink-muted countdown">
-              {freshness.percentRemaining}% left
-            </span>
-          </div>
-
-          {/* Progress Bar */}
-          <div className="w-full h-2.5 rounded-full bg-white/85 overflow-hidden border border-black/10">
-            <div
-              className={`h-full transition-[width,background-color] duration-300 ${bandStyles.bar}`}
-              style={{ width: `${freshness.percentRemaining}%` }}
-            />
-          </div>
-
-          <p className="text-xs text-ink-muted">
-            Cooked {activeCookedInterval.label} · {storages.find((s) => s.id === draft.storage)?.label} ·{' '}
-            {freshness.ruleSummary}
-          </p>
-
-          {/* Reduce-Only Controls */}
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => shortenDonorDraftWindow(30)}
-              disabled={freshness.isExpired}
-              className="flex-1 min-h-[48px] px-3 py-2 rounded-xl bg-white hover:bg-slate-50 disabled:opacity-50 border border-slate-300 text-ink text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <Scissors className="w-4 h-4 text-warn shrink-0" />
-              <span>{t.s1ShortenBtn}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => shortenDonorDraftWindow(15)}
-              disabled={freshness.isExpired}
-              className="min-h-[48px] px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 disabled:opacity-50 border border-slate-300 text-ink text-xs font-semibold countdown transition-colors cursor-pointer"
-            >
-              {t.s1Shorten15Btn}
-            </button>
-          </div>
-
-          <p className="text-[11px] font-medium text-ink-muted flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-safe shrink-0" />
-            {t.s1AiGuardrailNote}
-          </p>
-        </section>
-      )}
-
-      {/* 5. Primary Publish CTA or Safety Block */}
-      {draft.freshnessGenerated && freshness.isExpired ? (
-        <div className="p-3.5 rounded-2xl bg-danger text-white flex items-start gap-2.5">
-          <AlertOctagon className="w-5 h-5 shrink-0 mt-0.5" />
-          <div>
-            <p className="text-xs font-semibold">{t.s1BlockedExpired}</p>
-            <p className="text-[11px] text-red-100 mt-0.5 leading-relaxed">
-              Expired batches cannot be published. Adjust cooked time above if freshly prepared, or
-              reset demo.
-            </p>
-          </div>
-        </div>
-      ) : (
-        <div className="space-y-1.5">
-          {!canPublish && (
-            <p className="text-xs font-medium text-warn text-center">
-              {!draft.freshnessGenerated
-                ? 'Capture a photo, generate the Freshness Window, and confirm Halal & Allergens to publish'
-                : t.s1UnlockHint}
-            </p>
-          )}
           <button
             type="button"
-            onClick={handlePublish}
-            disabled={!canPublish}
-            className="w-full min-h-[52px] rounded-2xl bg-safe hover:bg-emerald-900 disabled:bg-slate-300 disabled:text-slate-600 text-white font-semibold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+            onClick={() => goToStep(3)}
+            className="w-full min-h-[54px] rounded-full bg-hs-coral hover:bg-hs-coral-dark text-white text-sm font-extrabold shadow-sm flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer"
           >
-            <ShieldCheck className="w-5 h-5" />
-            {t.s1PublishCta}
+            <span>{t.btnNextSafety}</span>
+            <ArrowRight className="w-4 h-4" />
           </button>
+        </div>
+      )}
+
+      {/* ==================== STEP 3: SAFETY CHECK ==================== */}
+      {step === 3 && (
+        <div key="step-3" className="space-y-4 animate-hs-in">
+          <div className="flex items-center gap-3 pt-1">
+            <SafetyShieldIllustration className="w-16 h-16 shrink-0" />
+            <div className="space-y-0.5">
+              <h1 className="text-xl font-black text-hs-teal leading-tight">
+                {t.s1RequiredCheckTitle}
+              </h1>
+              <p className="text-xs font-medium text-hs-muted leading-snug">
+                {t.s1SafetySub}
+              </p>
+            </div>
+          </div>
+
+          {/* Dietary / Kitchen Segmented Pill Toggle */}
+          <section className="hs-card p-4 space-y-3">
+            <span className="block text-xs font-extrabold text-hs-teal">
+              {t.s1DietaryLabel}
+            </span>
+            <div
+              role="radiogroup"
+              aria-label="Dietary or kitchen status"
+              className="grid grid-cols-2 gap-2 p-1.5 rounded-full bg-hs-cream-light"
+            >
+              {(
+                [
+                  { id: 'halal', label: t.s1HalalOpt, saved: true },
+                  { id: 'non_halal', label: t.s1NonHalalOpt, saved: false },
+                ] as { id: HalalStatus; label: string; saved: boolean }[]
+              ).map((opt) => {
+                const active =
+                  (draft.halalStatus === 'unconfirmed' ? 'halal' : draft.halalStatus) === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => handleHalalSelect(opt.id)}
+                    className={`min-h-[46px] px-3 py-2 rounded-full text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                      active
+                        ? 'bg-hs-teal text-white font-extrabold shadow-xs'
+                        : 'text-hs-muted hover:text-hs-teal font-bold'
+                    }`}
+                  >
+                    <span className="truncate">{opt.label}</span>
+                    {opt.saved && (
+                      <span
+                        className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${
+                          active
+                            ? 'bg-hs-yellow text-hs-teal'
+                            : 'bg-hs-cream text-hs-muted'
+                        }`}
+                      >
+                        {t.s1SavedTag}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Allergens Multi-Select Friendly Pills */}
+          <section className="hs-card p-4 space-y-3">
+            <div>
+              <span className="block text-xs font-extrabold text-hs-teal">{t.s1AllergensLabel}</span>
+              <p className="text-[11px] text-hs-muted mt-0.5">
+                {t.s1AllergensHint}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  { id: 'unknown', label: t.s1UnknownOpt },
+                  { id: 'none', label: t.s1NoAllergensOpt },
+                  { id: 'dairy_coconut', label: t.s1DairyCoconutOpt },
+                  { id: 'nuts', label: t.s1NutsOpt },
+                ] as { id: AllergenTag; label: string }[]
+              ).map((opt) => {
+                const activeTags = draft.allergenTags?.length ? draft.allergenTags : ['unknown'];
+                const active = activeTags.includes(opt.id);
+                const isUnknown = opt.id === 'unknown';
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => handleToggleAllergen(opt.id)}
+                    className={`min-h-[42px] px-3.5 py-2 rounded-full text-xs font-extrabold flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer ${
+                      active
+                        ? isUnknown
+                          ? 'bg-hs-yellow text-hs-teal shadow-xs'
+                          : 'bg-hs-teal text-white shadow-xs'
+                        : 'bg-hs-cream-light text-hs-teal hover:bg-hs-cream'
+                    }`}
+                  >
+                    {active && <Check className="w-3.5 h-3.5 shrink-0" />}
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (!draft.freshnessGenerated) {
+                updateDonorDraft({ freshnessGenerated: true });
+              }
+              goToStep(4);
+            }}
+            className="w-full min-h-[54px] rounded-full bg-hs-coral hover:bg-hs-coral-dark text-white text-sm font-extrabold shadow-sm flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer"
+          >
+            <span>{t.btnSeeWindow}</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* ==================== STEP 4: FRESHNESS WINDOW & PUBLISH ==================== */}
+      {step === 4 && (
+        <div key="step-4" className="space-y-4 animate-hs-in">
+          <div className="flex items-center gap-3 pt-1">
+            <SunClockIllustration className="w-16 h-16 shrink-0 animate-hs-float" />
+            <div>
+              <h1 className="text-xl font-black text-hs-teal leading-tight">
+                {t.s1ReadyTitle}
+              </h1>
+              <p className="text-xs font-medium text-hs-muted mt-0.5">
+                {t.s1ReadySub}
+              </p>
+            </div>
+          </div>
+
+          {/* Hero Freshness Window Card */}
+          <section className={`rounded-3xl p-5 space-y-4 shadow-xs ${bandStyles.bg}`}>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-extrabold text-hs-teal flex items-center gap-1.5">
+                <Clock className="w-4 h-4 text-hs-coral" />
+                {t.s1FreshnessWindow}
+              </span>
+              <span
+                className={`text-[11px] font-extrabold px-3 py-1 rounded-full ${bandStyles.badgeBg}`}
+              >
+                {bandStyles.label}
+              </span>
+            </div>
+
+            <div className="flex items-baseline justify-between gap-2">
+              <div className={`text-3xl font-black font-display countdown ${bandStyles.text}`}>
+                {freshness.isExpired
+                  ? '0m left'
+                  : `${formatMinutesToClock(freshness.remainingMinutes)} safe`}
+              </div>
+              <span className="text-xs font-extrabold text-hs-teal/80 countdown bg-white/75 px-2.5 py-1 rounded-full">
+                {freshness.percentRemaining}% left
+              </span>
+            </div>
+
+            {/* Smooth Rounded Progress Bar */}
+            <div className="w-full h-3 rounded-full bg-white/80 overflow-hidden p-0.5">
+              <div
+                className={`h-full rounded-full transition-[width,background-color] duration-300 ${bandStyles.accent}`}
+                style={{ width: `${freshness.percentRemaining}%` }}
+              />
+            </div>
+
+            <p className="text-xs font-semibold text-hs-charcoal/85 leading-relaxed">
+              Cooked <strong>{activeCookedInterval.label}</strong> ·{' '}
+              {storages.find((s) => s.id === draft.storage)?.name} · {freshness.ruleSummary}
+            </p>
+
+            {/* Reduce-Only Safety Controls */}
+            <div className="flex items-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => shortenDonorDraftWindow(30)}
+                disabled={freshness.isExpired}
+                className="flex-1 min-h-[46px] px-3.5 py-2 rounded-full bg-white hover:bg-hs-cream-light disabled:opacity-45 text-hs-teal text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs transition active:scale-95 cursor-pointer"
+              >
+                <Scissors className="w-4 h-4 text-hs-coral shrink-0" />
+                <span>{t.s1ShortenBtn}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => shortenDonorDraftWindow(15)}
+                disabled={freshness.isExpired}
+                className="min-h-[46px] px-4 py-2 rounded-full bg-white hover:bg-hs-cream-light disabled:opacity-45 text-hs-teal text-xs font-extrabold countdown shadow-xs transition active:scale-95 cursor-pointer"
+              >
+                {t.s1Shorten15Btn}
+              </button>
+            </div>
+
+            <p className="text-[11px] font-bold text-hs-teal/80 flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-hs-teal shrink-0" />
+              {t.s1AiGuardrailNote}
+            </p>
+          </section>
+
+          {/* Compact Summary Pill */}
+          <div className="hs-card-sm p-3.5 flex items-center justify-between gap-2 text-xs">
+            <div className="min-w-0">
+              <p className="font-extrabold text-hs-teal truncate">{draft.title}</p>
+              <p className="text-hs-muted countdown">
+                {draft.trayCount} trays · ~{draft.weightKg} kg · ~{draft.estimatedMeals} meals
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => goToStep(2)}
+              className="shrink-0 px-3 py-1.5 rounded-full bg-hs-cream text-hs-teal text-[11px] font-extrabold cursor-pointer"
+            >
+              {t.s1Edit}
+            </button>
+          </div>
+
+          {/* Publish CTA or Safety Cutoff Block */}
+          {freshness.isExpired ? (
+            <div className="p-4 rounded-3xl bg-danger text-white flex items-start gap-3 shadow-sm">
+              <AlertOctagon className="w-5 h-5 shrink-0 mt-0.5 text-hs-yellow" />
+              <div className="space-y-1">
+                <p className="text-sm font-extrabold">{t.s1BlockedExpired}</p>
+                <p className="text-xs text-white/90 leading-relaxed">
+                  Expired batches cannot be published. Go back to Step 2 if freshly prepared, or
+                  reset demo.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={handlePublish}
+              disabled={!canPublish}
+              className="w-full min-h-[56px] rounded-full bg-hs-teal hover:bg-hs-teal-dark disabled:opacity-45 text-white font-extrabold text-base shadow-md flex items-center justify-center gap-2 transition active:scale-[0.98] cursor-pointer"
+            >
+              <ShieldCheck className="w-5 h-5 text-hs-yellow" />
+              {t.s1PublishCta}
+            </button>
+          )}
         </div>
       )}
     </div>

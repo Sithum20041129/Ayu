@@ -5,9 +5,11 @@ import {
   Hourglass,
   SlidersHorizontal,
   Snowflake,
+  Sparkles,
   Truck,
   X,
 } from 'lucide-react';
+import { ScooterHeroIllustration } from '../components/Illustrations';
 import { useAyuStore } from '../context/AyuStore';
 import { I18N } from '../data/i18n';
 import {
@@ -17,7 +19,7 @@ import {
 } from '../engine/aiRules';
 
 export const Screen2WindowFeed: React.FC = () => {
-  const { state, softClaimListing, releaseSoftClaim, setRole, setScreen } = useAyuStore();
+  const { state, softClaimListing, releaseSoftClaim, setKitchenTab, setScreen } = useAyuStore();
   const t = I18N[state.lang];
 
   const [showFilters, setShowFilters] = useState(false);
@@ -38,15 +40,25 @@ export const Screen2WindowFeed: React.FC = () => {
     ? allRanked.filter((item) => item.listing.coldBagRecommended)
     : allRanked;
 
+  const missionPct = Math.min(
+    100,
+    Math.round((state.mission.currentMeals / state.mission.targetMeals) * 100)
+  );
+
   return (
-    <div className="p-4 space-y-4 pb-6">
-      {/* Header: Near You + Filter Icon Button */}
+    <div className="px-4 pt-1 pb-7 space-y-4 animate-hs-in">
+      {/* Friendly Greeting Header + Filter Pill */}
       <div className="flex items-center justify-between gap-2">
-        <div>
-          <h1 className="text-base font-semibold text-ink leading-tight">{t.s2Title}</h1>
-          <p className="text-xs text-ink-muted mt-0.5">
-            {state.volunteer.name} · {state.volunteer.roleLabel}
-          </p>
+        <div className="flex items-center gap-3 min-w-0">
+          <ScooterHeroIllustration className="w-14 h-14 shrink-0" />
+          <div className="min-w-0">
+            <h1 className="text-xl font-black text-hs-teal leading-tight truncate">
+              {t.s2Title}
+            </h1>
+            <p className="text-xs font-medium text-hs-muted truncate mt-0.5">
+              {state.volunteer.name} · {state.volunteer.roleLabel}
+            </p>
+          </div>
         </div>
 
         <button
@@ -54,59 +66,77 @@ export const Screen2WindowFeed: React.FC = () => {
           onClick={() => setShowFilters((v) => !v)}
           aria-label="Toggle route filters"
           aria-expanded={showFilters}
-          className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-colors cursor-pointer relative ${
+          className={`w-11 h-11 rounded-full flex items-center justify-center transition active:scale-95 cursor-pointer relative shrink-0 ${
             showFilters || coldBagOnly
-              ? 'bg-safe-soft border-safe/40 text-safe'
-              : 'bg-white border-slate-200 text-ink hover:bg-slate-50'
+              ? 'bg-hs-teal text-white shadow-xs'
+              : 'bg-white text-hs-teal shadow-xs hover:bg-hs-cream'
           }`}
         >
-          {showFilters ? (
-            <X className="w-4 h-4" />
-          ) : (
-            <SlidersHorizontal className="w-4 h-4" />
-          )}
+          {showFilters ? <X className="w-4 h-4" /> : <SlidersHorizontal className="w-4 h-4" />}
           {(coldBagOnly || filteredOut.length > 0) && !showFilters && (
-            <span className="w-2 h-2 rounded-full bg-safe absolute top-2 right-2" />
+            <span className="w-2.5 h-2.5 rounded-full bg-hs-coral absolute top-2 right-2 ring-2 ring-white" />
           )}
         </button>
       </div>
 
+      {/* M-2 Neighbourhood Mission Warm Banner */}
+      <section className="rounded-3xl p-4 bg-hs-yellow-soft space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-extrabold text-hs-teal">
+            {t.s2MissionLabel} · Nugegoda &amp; Moratuwa
+          </span>
+          <span className="text-xs font-black text-hs-teal countdown bg-white/80 px-2.5 py-0.5 rounded-full">
+            {state.mission.currentMeals} / {state.mission.targetMeals}
+          </span>
+        </div>
+        <div className="w-full h-2.5 rounded-full bg-white/85 overflow-hidden p-0.5">
+          <div
+            className="h-full rounded-full bg-hs-coral transition-[width] duration-500"
+            style={{ width: `${missionPct}%` }}
+          />
+        </div>
+      </section>
+
       {/* Collapsible Filter & AI-2 Safety Disclosure Drawer */}
       {showFilters && (
-        <section className="bg-white rounded-2xl p-3 border border-slate-200 space-y-2.5">
+        <section className="hs-card p-4 space-y-3 animate-hs-in">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-ink">Scooter Route Filters</span>
-            <span className="text-[11px] font-medium text-ink-muted">≤12 kg · ≥20m left</span>
+            <span className="text-xs font-extrabold text-hs-teal">{t.s2FiltersTitle}</span>
+            <span className="text-[11px] font-bold text-hs-muted bg-hs-cream-light px-2.5 py-0.5 rounded-full">
+              ≤12 kg · ≥20m
+            </span>
           </div>
 
           <button
             type="button"
             onClick={() => setColdBagOnly((v) => !v)}
-            className={`w-full min-h-[42px] px-3 rounded-xl border text-xs font-medium flex items-center justify-between transition-colors cursor-pointer ${
+            className={`w-full min-h-[46px] px-4 rounded-2xl text-xs font-extrabold flex items-center justify-between transition cursor-pointer ${
               coldBagOnly
-                ? 'bg-safe-soft border-safe text-safe font-semibold'
-                : 'bg-slate-50 border-slate-200 text-ink hover:bg-slate-100'
+                ? 'bg-hs-teal text-white'
+                : 'bg-hs-cream-light text-hs-teal hover:bg-hs-cream'
             }`}
           >
-            <span className="inline-flex items-center gap-1.5">
-              <Snowflake className="w-3.5 h-3.5" />
-              Cold-Bag Priority Routes only
+            <span className="inline-flex items-center gap-2">
+              <Snowflake className="w-4 h-4" />
+              {t.s2ColdBagOnly}
             </span>
-            <span className="text-[11px]">{coldBagOnly ? 'On' : 'Off'}</span>
+            <span className="px-2.5 py-0.5 rounded-full bg-white/20 text-[11px]">
+              {coldBagOnly ? 'On' : 'Off'}
+            </span>
           </button>
 
           {filteredOut.length > 0 && (
-            <div className="pt-2 border-t border-slate-100 space-y-1">
-              <p className="text-[11px] font-medium text-ink-muted">
-                Filtered out by AI-2 safety rules ({filteredOut.length}):
+            <div className="pt-2.5 border-t border-hs-cream space-y-1.5">
+              <p className="text-[11px] font-bold text-hs-muted">
+                Hidden by AI-2 safety rules ({filteredOut.length}):
               </p>
               {filteredOut.map((f) => (
                 <div
                   key={f.listing.id}
-                  className="text-[11px] flex items-center justify-between gap-2"
+                  className="text-xs flex items-center justify-between gap-2 bg-hs-peach-soft/70 px-3 py-1.5 rounded-xl"
                 >
-                  <span className="text-ink truncate">{f.listing.businessName}</span>
-                  <span className="shrink-0 text-danger font-medium">{f.reason}</span>
+                  <span className="text-hs-teal font-bold truncate">{f.listing.businessName}</span>
+                  <span className="shrink-0 text-danger text-[11px] font-bold">{f.reason}</span>
                 </div>
               ))}
             </div>
@@ -116,31 +146,33 @@ export const Screen2WindowFeed: React.FC = () => {
 
       {/* Active Single-Rescue Lock Banner */}
       {activeClaim && (
-        <section className="p-3 rounded-2xl bg-safe-soft border border-safe/30 space-y-2">
+        <section className="rounded-3xl p-4 bg-hs-green-soft space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-safe flex items-center gap-1.5">
-              <Hourglass className="w-3.5 h-3.5 shrink-0" />
+            <span className="text-xs font-extrabold text-hs-teal flex items-center gap-1.5">
+              <Hourglass className="w-4 h-4 text-hs-coral shrink-0" />
               Active hold · {formatSecondsToMMSS(state.claimHoldSeconds)}
             </span>
-            <span className="text-[11px] font-medium text-ink-muted">1 rescue at a time</span>
+            <span className="text-[11px] font-bold text-hs-teal/75 bg-white/80 px-2.5 py-0.5 rounded-full">
+              1 rescue at a time
+            </span>
           </div>
-          <p className="text-xs text-ink leading-snug">
+          <p className="text-xs font-medium text-hs-charcoal leading-relaxed">
             <strong>{activeClaim.businessName}</strong> ({activeClaim.weightKg} kg) — finish or
-            release this hold before claiming another parcel.
+            release this hold before claiming another pack.
           </p>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setScreen(3)}
-              className="flex-1 min-h-[40px] rounded-xl bg-safe hover:bg-emerald-900 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              className="flex-1 min-h-[44px] rounded-full bg-hs-teal hover:bg-hs-teal-dark text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer"
             >
               Open Pickup Brief
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={releaseSoftClaim}
-              className="min-h-[40px] px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-ink text-xs font-semibold transition-colors cursor-pointer"
+              className="min-h-[44px] px-4 rounded-full bg-white hover:bg-hs-cream text-hs-teal text-xs font-extrabold transition cursor-pointer"
             >
               {t.s3ReleaseFree}
             </button>
@@ -149,152 +181,157 @@ export const Screen2WindowFeed: React.FC = () => {
       )}
 
       {!activeClaim && inTransitRescue && (
-        <section className="p-3 rounded-2xl bg-safe-soft border border-safe/30 space-y-2">
+        <section className="rounded-3xl p-4 bg-hs-lavender space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-safe flex items-center gap-1.5">
-              <Truck className="w-3.5 h-3.5 shrink-0" />
+            <span className="text-xs font-extrabold text-hs-teal flex items-center gap-1.5">
+              <Truck className="w-4 h-4 text-hs-coral shrink-0" />
               Delivery in progress
             </span>
-            <span className="text-[11px] font-medium text-ink-muted">1 rescue at a time</span>
+            <span className="text-[11px] font-bold text-hs-teal/75 bg-white/80 px-2.5 py-0.5 rounded-full">
+              On scooter
+            </span>
           </div>
-          <p className="text-xs text-ink leading-snug">
+          <p className="text-xs font-medium text-hs-charcoal leading-relaxed">
             <strong>{inTransitRescue.businessName}</strong> ({inTransitRescue.weightKg} kg) is on
-            your scooter. Complete kitchen drop-off before claiming another parcel.
+            your scooter. Complete kitchen drop-off first.
           </p>
           <button
             type="button"
-            onClick={() => setRole('kitchen')}
-            className="w-full min-h-[40px] rounded-xl bg-safe hover:bg-emerald-900 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+            onClick={() => setKitchenTab('sms')}
+            className="w-full min-h-[44px] rounded-full bg-hs-teal hover:bg-hs-teal-dark text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer"
           >
             Open Kitchen SMS Confirmation
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-4 h-4" />
           </button>
         </section>
       )}
 
-      {/* Ranked For You (AI-2) Header */}
-      <div className="flex items-center justify-between pt-0.5">
-        <h2 className="text-xs font-semibold text-ink">{t.s2RankedHeader}</h2>
-        <span className="text-xs text-ink-muted countdown">
+      {/* Ranked For You Header */}
+      <div className="flex items-center justify-between pt-1">
+        <h2 className="text-xs font-extrabold text-hs-muted uppercase tracking-wider">
+          {t.s2RankedHeader}
+        </h2>
+        <span className="text-xs font-extrabold text-hs-teal countdown">
           {ranked.length} {ranked.length === 1 ? 'match' : 'matches'}
         </span>
       </div>
 
-      {/* Window Cards — Countdown as Primary Visual Element */}
+      {/* Window Cards */}
       {ranked.length === 0 ? (
-        <div className="bg-white rounded-2xl p-5 border border-slate-200 text-center space-y-2">
-          <p className="text-sm font-semibold text-ink">No matching rescue windows</p>
-          <p className="text-xs text-ink-muted leading-relaxed">
-            {coldBagOnly
-              ? 'No open cold-bag routes right now. Turn off the Cold-Bag filter to see all scooter fits.'
-              : 'All open windows are either claimed, under the 20-minute safety cutoff, or over 12 kg.'}
-          </p>
+        <div className="hs-card p-6 text-center space-y-3">
+          <ScooterHeroIllustration className="w-20 h-20 mx-auto" />
+          <div className="space-y-1">
+            <h3 className="text-base font-extrabold text-hs-teal">{t.s2NoMatchesTitle}</h3>
+            <p className="text-xs text-hs-muted leading-relaxed">
+              {coldBagOnly
+                ? 'No open cold-bag routes right now. Turn off the filter to see all scooter fits.'
+                : 'All open windows are either claimed, under the 20-minute safety cutoff, or over 12 kg.'}
+            </p>
+          </div>
           {coldBagOnly && (
             <button
               type="button"
               onClick={() => setColdBagOnly(false)}
-              className="min-h-[42px] px-4 rounded-xl bg-safe text-white text-xs font-semibold cursor-pointer"
+              className="min-h-[46px] px-6 rounded-full bg-hs-coral text-white text-xs font-extrabold cursor-pointer"
             >
               Show all routes
             </button>
           )}
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-3.5">
           {ranked.map((item, idx) => {
             const { listing, freshness, rationale, roundTripMinutes, fuelEstimateLkr } = item;
             const isTopPick = idx === 0;
 
-            const countdownTextColor =
+            const countdownTone =
               freshness.band === 'safe'
-                ? 'text-safe'
+                ? 'text-hs-teal'
                 : freshness.band === 'warn'
-                ? 'text-warn'
+                ? 'text-hs-coral'
                 : 'text-danger';
 
             const barColor =
               freshness.band === 'safe'
-                ? 'bg-safe'
+                ? 'bg-hs-teal'
                 : freshness.band === 'warn'
-                ? 'bg-warn'
+                ? 'bg-hs-coral'
                 : 'bg-danger';
 
             return (
               <article
                 key={listing.id}
-                className={`bg-white rounded-2xl p-3.5 border space-y-2.5 transition-colors ${
-                  isTopPick
-                    ? 'border-safe/50 ring-1 ring-safe/15 shadow-xs'
-                    : 'border-slate-200'
+                className={`hs-card p-4 space-y-3 transition-all ${
+                  isTopPick ? 'ring-2 ring-hs-yellow' : ''
                 }`}
               >
-                {/* Primary Countdown Row + Dish & Weight */}
+                {/* Top Row: Countdown + Cold-Bag Badge */}
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 space-y-0.5">
-                    <div className="flex items-baseline gap-2 flex-wrap">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <span
-                        className={`text-lg font-bold countdown leading-none ${countdownTextColor}`}
+                        className={`text-2xl font-black font-display countdown leading-none ${countdownTone}`}
                       >
                         {formatMinutesToClock(freshness.remainingMinutes)} {t.s2WindowLeft}
                       </span>
                       {listing.isPrimaryDonor && (
-                        <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-safe-soft text-safe">
+                        <span className="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-hs-yellow text-hs-teal">
                           New
                         </span>
                       )}
                     </div>
-                    <h3 className="text-sm font-semibold text-ink leading-snug pt-0.5">
+                    <h3 className="text-sm font-extrabold text-hs-teal leading-snug">
                       {listing.title} · <span className="countdown">{listing.weightKg} kg</span>
                     </h3>
                   </div>
 
                   {listing.coldBagRecommended && (
-                    <span className="shrink-0 inline-flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded-lg bg-slate-100 text-ink border border-slate-200">
+                    <span className="shrink-0 inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-hs-cream-light text-hs-teal">
                       {listing.storage === 'hot' ? (
-                        <Flame className="w-3.5 h-3.5 text-warn" />
+                        <Flame className="w-3.5 h-3.5 text-hs-coral" />
                       ) : (
-                        <Snowflake className="w-3.5 h-3.5 text-sky-700" />
+                        <Snowflake className="w-3.5 h-3.5 text-hs-teal" />
                       )}
                       {t.s2ColdBagBadge}
                     </span>
                   )}
                 </div>
 
-                {/* Thin Freshness Window Bar */}
-                <div className="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                {/* Smooth Freshness Bar */}
+                <div className="w-full h-2 rounded-full bg-hs-cream overflow-hidden">
                   <div
-                    className={`h-full rounded-full ${barColor}`}
+                    className={`h-full rounded-full transition-[width] duration-300 ${barColor}`}
                     style={{ width: `${freshness.percentRemaining}%` }}
                   />
                 </div>
 
-                {/* Effort, Distance & Area Only (Location Privacy Before Claim) */}
-                <p className="text-xs text-ink-muted countdown">
-                  {listing.area} · {listing.distanceKm.toFixed(1)} km · ~{roundTripMinutes} min
-                  round trip · ~Rs. {fuelEstimateLkr} fuel
+                {/* Effort, Distance & Area (Location Privacy Before Claim) */}
+                <p className="text-xs font-semibold text-hs-muted countdown">
+                  {listing.area} · {listing.distanceKm.toFixed(1)} km · ~{roundTripMinutes}m trip ·
+                  ~Rs. {fuelEstimateLkr} fuel
                 </p>
 
-                {/* Plain 1-Line AI-2 Rationale + Soft-Claim CTA */}
-                <div className="flex items-center justify-between gap-2 pt-0.5">
-                  <span className="text-[11px] font-medium text-safe bg-safe-soft/80 border border-safe/15 px-2.5 py-1.5 rounded-lg leading-tight truncate">
-                    AI Match: {rationale}
-                  </span>
-
-                  <button
-                    type="button"
-                    onClick={() => softClaimListing(listing.id)}
-                    disabled={hasActiveRescue}
-                    className={`shrink-0 min-h-[44px] px-4 rounded-xl text-xs font-semibold transition-colors ${
-                      hasActiveRescue
-                        ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
-                        : isTopPick
-                        ? 'bg-safe hover:bg-emerald-900 text-white cursor-pointer'
-                        : 'bg-white hover:bg-safe-soft text-safe border border-safe/40 cursor-pointer'
-                    }`}
-                  >
-                    {hasActiveRescue ? 'Active Hold' : 'Soft-Claim'}
-                  </button>
+                {/* AI-2 Rationale Pill */}
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-hs-lavender-dark bg-hs-lavender px-3 py-1.5 rounded-full max-w-full">
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">{rationale}</span>
                 </div>
+
+                {/* Full-Width Friendly Soft-Claim Button */}
+                <button
+                  type="button"
+                  onClick={() => softClaimListing(listing.id)}
+                  disabled={hasActiveRescue}
+                  className={`w-full min-h-[48px] rounded-full text-sm font-extrabold transition active:scale-[0.98] ${
+                    hasActiveRescue
+                      ? 'bg-hs-cream text-hs-muted cursor-not-allowed'
+                      : isTopPick
+                      ? 'bg-hs-coral hover:bg-hs-coral-dark text-white shadow-xs cursor-pointer'
+                      : 'bg-hs-teal hover:bg-hs-teal-dark text-white cursor-pointer'
+                  }`}
+                >
+                  {hasActiveRescue ? t.s2ActiveHoldBtn : t.s2ClaimBtn}
+                </button>
               </article>
             );
           })}
@@ -306,7 +343,7 @@ export const Screen2WindowFeed: React.FC = () => {
         <button
           type="button"
           onClick={() => setShowFilters(true)}
-          className="w-full text-center text-xs text-ink-muted hover:text-ink py-1 cursor-pointer"
+          className="w-full text-center text-xs font-bold text-hs-muted hover:text-hs-teal py-2 cursor-pointer"
         >
           {filteredOut.length} listing hidden by scooter &amp; safety filter · Tap to view
         </button>

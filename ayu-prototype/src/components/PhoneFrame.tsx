@@ -1,37 +1,57 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Award,
   BatteryCharging,
+  Check,
   ClipboardCheck,
-  Leaf,
-  ListFilter,
-  MessageSquareText,
+  Compass,
+  Globe,
+  Home,
+  MessageCircleHeart,
+  MessageSquare,
   PackageCheck,
   PlusCircle,
-  QrCode,
+  Settings,
+  ShieldCheck,
   Signal,
+  Smartphone,
   WifiOff,
+  X,
 } from 'lucide-react';
-import { type DonorTab, type ScreenId, useAyuStore } from '../context/AyuStore';
-import { I18N, LANG_LABELS, type Lang } from '../data/i18n';
+import { type DonorTab, type KitchenTab, useAyuStore } from '../context/AyuStore';
+import { I18N, type Lang } from '../data/i18n';
 import { formatClockTime, getCorridorClockMinutes } from '../engine/aiRules';
+import { AyuLogoMark } from './Illustrations';
 import { OfflineBanner } from './OfflineBanner';
 
 interface PhoneFrameProps {
   children: React.ReactNode;
 }
 
-const LANGS: Lang[] = ['en', 'si', 'ta'];
+const LANG_OPTIONS: { code: Lang; name: string; native: string }[] = [
+  { code: 'en', name: 'English', native: 'English' },
+  { code: 'si', name: 'Sinhala', native: 'සිංහල' },
+  { code: 'ta', name: 'Tamil', native: 'தமிழ்' },
+];
 
 export const PhoneFrame: React.FC<PhoneFrameProps> = ({ children }) => {
-  const { state, setLang, setScreen, setDonorTab } = useAyuStore();
+  const { state, setLang, setScreen, setDonorTab, setKitchenTab } = useAyuStore();
   const t = I18N[state.lang];
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
-  const showVolunteerNav = state.role === 'volunteer';
   const showDonorNav = state.role === 'donor';
+  const showVolunteerNav = state.role === 'volunteer';
+  const showKitchenNav = state.role === 'kitchen';
 
   const donorBatchCount = state.listings.filter((l) => l.isPrimaryDonor).length;
   const kitchenSmsCount = state.kitchenMessages.length;
+
+  const hasActiveClaim = Boolean(
+    state.activeClaimId &&
+      state.listings.some((l) => l.id === state.activeClaimId && l.status === 'claimed')
+  );
+  const hasInTransit = state.listings.some((l) => l.status === 'picked_up');
+  const hasActiveVolunteerTask = hasActiveClaim || hasInTransit;
 
   const donorTabs: {
     id: DonorTab;
@@ -39,110 +59,145 @@ export const PhoneFrame: React.FC<PhoneFrameProps> = ({ children }) => {
     icon: React.ReactNode;
     badge?: number;
   }[] = [
-    { id: 'post', label: 'Post', icon: <PlusCircle className="w-4 h-4" /> },
+    { id: 'home', label: t.navHome, icon: <Home className="w-5 h-5" /> },
+    { id: 'post', label: t.navShare, icon: <PlusCircle className="w-5 h-5" /> },
     {
       id: 'track',
-      label: 'Packets',
-      icon: <PackageCheck className="w-4 h-4" />,
+      label: t.navPackets,
+      icon: <PackageCheck className="w-5 h-5" />,
       badge: donorBatchCount > 0 ? donorBatchCount : undefined,
     },
     {
       id: 'messages',
-      label: 'Kitchen SMS',
-      icon: <MessageSquareText className="w-4 h-4" />,
+      label: t.navReceipts,
+      icon: <MessageCircleHeart className="w-5 h-5" />,
       badge: kitchenSmsCount > 1 ? kitchenSmsCount : undefined,
     },
   ];
 
-  const volunteerTabs: { id: ScreenId; label: string; icon: React.ReactNode }[] = [
-    { id: 2, label: 'Feed', icon: <ListFilter className="w-4 h-4" /> },
-    { id: 3, label: 'Claim', icon: <ClipboardCheck className="w-4 h-4" /> },
-    { id: 4, label: 'Handoff', icon: <QrCode className="w-4 h-4" /> },
-    { id: 6, label: 'Impact', icon: <Award className="w-4 h-4" /> },
+  const handleVolunteerActiveClick = () => {
+    if (hasInTransit) {
+      setScreen(4);
+    } else {
+      setScreen(3);
+    }
+  };
+
+  const volunteerTabs: {
+    id: string;
+    label: string;
+    icon: React.ReactNode;
+    active: boolean;
+    dot?: boolean;
+    onClick: () => void;
+  }[] = [
+    {
+      id: 'v-home',
+      label: t.navHome,
+      icon: <Home className="w-5 h-5" />,
+      active: state.screen === 0,
+      onClick: () => setScreen(0),
+    },
+    {
+      id: 'v-feed',
+      label: t.navRescues,
+      icon: <Compass className="w-5 h-5" />,
+      active: state.screen === 2,
+      onClick: () => setScreen(2),
+    },
+    {
+      id: 'v-active',
+      label: t.navActive,
+      icon: <ClipboardCheck className="w-5 h-5" />,
+      active: state.screen === 3 || state.screen === 4,
+      dot: hasActiveVolunteerTask,
+      onClick: handleVolunteerActiveClick,
+    },
+    {
+      id: 'v-impact',
+      label: t.navImpact,
+      icon: <Award className="w-5 h-5" />,
+      active: state.screen === 6,
+      onClick: () => setScreen(6),
+    },
   ];
 
-  // Shared deterministic corridor clock (synced with Screen 1 cooked-time intervals)
+  const kitchenTabs: {
+    id: KitchenTab;
+    label: string;
+    icon: React.ReactNode;
+    badge?: number;
+  }[] = [
+    { id: 'home', label: t.navHome, icon: <Home className="w-5 h-5" /> },
+    {
+      id: 'sms',
+      label: t.navSmsThread,
+      icon: <MessageSquare className="w-5 h-5" />,
+      badge: kitchenSmsCount,
+    },
+  ];
+
   const clockLabel = formatClockTime(getCorridorClockMinutes(state.clockOffsetMinutes), true);
 
   return (
-    <div className="w-full flex-1 flex items-start sm:items-center justify-center sm:py-5 sm:px-4">
-      {/* Crisp 360x800 Android Frame on Desktop; Edge-to-Edge Full Screen on Mobile */}
-      <div className="w-full min-h-[calc(100dvh-52px)] sm:min-h-0 sm:w-[360px] sm:h-[800px] bg-surface sm:rounded-[34px] sm:border-[8px] sm:border-slate-900 sm:shadow-2xl flex flex-col overflow-hidden relative">
-        {/* Desktop Android Status Bar */}
-        <div className="hidden sm:flex items-center justify-between px-4 py-1.5 bg-slate-900 text-white text-[11px] font-semibold select-none shrink-0">
+    <div className="w-full flex-1 flex items-start sm:items-center justify-center sm:py-6 sm:px-4">
+      {/* Friendly Consumer Mobile Frame (382x812 on Desktop, Edge-to-Edge on Mobile) */}
+      <div className="w-full min-h-[calc(100dvh-56px)] sm:min-h-0 sm:w-[382px] sm:h-[812px] bg-hs-cream-light sm:rounded-[40px] sm:border-[10px] sm:border-hs-teal sm:shadow-[0_24px_60px_-15px_rgba(23,76,79,0.28)] flex flex-col overflow-hidden relative">
+        {/* Desktop Mobile Status Bar */}
+        <div className="hidden sm:flex items-center justify-between px-5 pt-2.5 pb-1.5 bg-hs-cream-light text-hs-teal text-[11px] font-extrabold select-none shrink-0">
           <span className="countdown">{clockLabel}</span>
-          <div className="w-16 h-3.5 bg-slate-800 rounded-full" aria-hidden="true" />
+          <div className="w-20 h-4 bg-hs-teal/90 rounded-full" aria-hidden="true" />
           <div className="flex items-center gap-1.5">
             {state.offlineMode ? (
-              <WifiOff className="w-3.5 h-3.5 text-amber-400" />
+              <WifiOff className="w-3.5 h-3.5 text-hs-coral" />
             ) : (
-              <Signal className="w-3.5 h-3.5 text-emerald-400" />
+              <Signal className="w-3.5 h-3.5 text-hs-teal" />
             )}
-            <BatteryCharging className="w-3.5 h-3.5 text-slate-200" />
+            <BatteryCharging className="w-4 h-4 text-hs-teal" />
           </div>
         </div>
 
-        {/* App Top Header with Trilingual Switcher */}
-        <div className="bg-safe text-white px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
-              <Leaf className="w-5 h-5 text-emerald-200" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-base tracking-tight leading-none">AYU</span>
-                <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-white/15 text-emerald-100">
-                  {state.role === 'donor'
-                    ? 'Donor'
-                    : state.role === 'kitchen'
-                    ? 'SMS Kit'
-                    : 'Rider'}
-                </span>
-              </div>
-              <p className="text-[11px] text-emerald-100/90 truncate mt-0.5 leading-tight">
-                {t.appTagline}
-              </p>
+        {/* Clean, Uncluttered Top Header */}
+        <div className="bg-hs-cream-light px-4 pt-2 pb-2.5 flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <AyuLogoMark className="w-9 h-9 shrink-0 drop-shadow-xs" />
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="font-display font-black text-xl text-hs-teal tracking-tight leading-none">
+                AYU
+              </span>
+              <span className="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-hs-yellow text-hs-teal">
+                {state.role === 'donor'
+                  ? t.roleDonor
+                  : state.role === 'kitchen'
+                  ? t.roleKitchen
+                  : t.roleRider}
+              </span>
             </div>
           </div>
 
-          {/* Trilingual Toggle (EN / සිං / தமி) */}
-          <div
-            className="inline-flex items-center bg-black/25 p-0.5 rounded-lg border border-white/15 shrink-0"
-            role="group"
-            aria-label="Language switcher"
+          {/* Single Clean Settings Button (Language + Accessibility + Privacy) */}
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            aria-label="Open settings and language"
+            className="w-10 h-10 rounded-full bg-white hover:bg-hs-cream text-hs-teal flex items-center justify-center shadow-xs transition active:scale-95 cursor-pointer shrink-0"
           >
-            {LANGS.map((code) => {
-              const active = state.lang === code;
-              return (
-                <button
-                  key={code}
-                  type="button"
-                  onClick={() => setLang(code)}
-                  className={`px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
-                    active
-                      ? 'bg-white text-safe shadow-xs'
-                      : 'text-emerald-100 hover:text-white'
-                  }`}
-                >
-                  {LANG_LABELS[code]}
-                </button>
-              );
-            })}
-          </div>
+            <Settings className="w-4.5 h-4.5" />
+          </button>
         </div>
 
         {/* Persistent Offline Sync Banner */}
         <OfflineBanner />
 
         {/* Main Scrollable Screen Viewport */}
-        <main className="flex-1 overflow-y-auto phone-scroll bg-surface">
+        <main className="flex-1 overflow-y-auto phone-scroll bg-hs-cream-light">
           {children}
         </main>
 
-        {/* Bottom Navigation for Donor Role (48dp touch targets) */}
+        {/* Bottom Navigation — Donor (4 clear tabs) */}
         {showDonorNav && (
           <nav
-            className="bg-white border-t border-slate-200 grid grid-cols-3 shrink-0"
+            className="bg-white/95 backdrop-blur-sm border-t border-hs-cream px-2.5 py-2 grid grid-cols-4 gap-1 shrink-0"
             aria-label="Donor navigation"
           >
             {donorTabs.map((tab) => {
@@ -152,16 +207,16 @@ export const PhoneFrame: React.FC<PhoneFrameProps> = ({ children }) => {
                   key={tab.id}
                   type="button"
                   onClick={() => setDonorTab(tab.id)}
-                  className={`min-h-[52px] relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition-colors cursor-pointer ${
+                  className={`min-h-[54px] rounded-2xl relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-extrabold transition-all active:scale-95 cursor-pointer ${
                     active
-                      ? 'text-safe bg-safe-soft/70 border-t-2 border-safe'
-                      : 'text-ink-muted hover:text-ink'
+                      ? 'bg-hs-yellow-soft text-hs-teal'
+                      : 'text-hs-muted hover:text-hs-teal hover:bg-hs-cream-light'
                   }`}
                 >
                   <div className="relative">
-                    {tab.icon}
+                    <span className={active ? 'text-hs-coral' : ''}>{tab.icon}</span>
                     {tab.badge !== undefined && (
-                      <span className="absolute -top-1.5 -right-2.5 min-w-[15px] h-[15px] px-1 rounded-full bg-safe text-white text-[9px] font-bold flex items-center justify-center countdown">
+                      <span className="absolute -top-1.5 -right-2.5 min-w-[17px] h-[17px] px-1 rounded-full bg-hs-coral text-white text-[10px] font-extrabold flex items-center justify-center countdown shadow-xs">
                         {tab.badge}
                       </span>
                     )}
@@ -173,31 +228,153 @@ export const PhoneFrame: React.FC<PhoneFrameProps> = ({ children }) => {
           </nav>
         )}
 
-        {/* Bottom Navigation for Volunteer Role (48dp touch targets) */}
+        {/* Bottom Navigation — Volunteer (4 clear tabs) */}
         {showVolunteerNav && (
           <nav
-            className="bg-white border-t border-slate-200 grid grid-cols-4 shrink-0"
+            className="bg-white/95 backdrop-blur-sm border-t border-hs-cream px-2.5 py-2 grid grid-cols-4 gap-1 shrink-0"
             aria-label="Volunteer navigation"
           >
-            {volunteerTabs.map((tab) => {
-              const active = state.screen === tab.id;
+            {volunteerTabs.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={tab.onClick}
+                className={`min-h-[54px] rounded-2xl relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-extrabold transition-all active:scale-95 cursor-pointer ${
+                  tab.active
+                    ? 'bg-hs-yellow-soft text-hs-teal'
+                    : 'text-hs-muted hover:text-hs-teal hover:bg-hs-cream-light'
+                }`}
+              >
+                <div className="relative">
+                  <span className={tab.active ? 'text-hs-coral' : ''}>{tab.icon}</span>
+                  {tab.dot && (
+                    <span className="w-2.5 h-2.5 rounded-full bg-hs-coral absolute -top-0.5 -right-1 ring-2 ring-white" />
+                  )}
+                </div>
+                <span>{tab.label}</span>
+              </button>
+            ))}
+          </nav>
+        )}
+
+        {/* Bottom Navigation — Partner Kitchen (2 clear tabs) */}
+        {showKitchenNav && (
+          <nav
+            className="bg-white/95 backdrop-blur-sm border-t border-hs-cream px-4 py-2 grid grid-cols-2 gap-2 shrink-0"
+            aria-label="Kitchen navigation"
+          >
+            {kitchenTabs.map((tab) => {
+              const active = state.kitchenTab === tab.id;
               return (
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setScreen(tab.id)}
-                  className={`min-h-[52px] flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition cursor-pointer ${
+                  onClick={() => setKitchenTab(tab.id)}
+                  className={`min-h-[52px] rounded-2xl relative flex items-center justify-center gap-2 text-xs font-extrabold transition-all active:scale-95 cursor-pointer ${
                     active
-                      ? 'text-safe bg-safe-soft/70 border-t-2 border-safe'
-                      : 'text-ink-muted hover:text-ink'
+                      ? 'bg-hs-yellow-soft text-hs-teal'
+                      : 'text-hs-muted hover:text-hs-teal hover:bg-hs-cream-light'
                   }`}
                 >
-                  {tab.icon}
+                  <span className={active ? 'text-hs-coral' : ''}>{tab.icon}</span>
                   <span>{tab.label}</span>
+                  {tab.badge !== undefined && tab.badge > 0 && (
+                    <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-hs-coral text-white text-[10px] font-extrabold flex items-center justify-center countdown">
+                      {tab.badge}
+                    </span>
+                  )}
                 </button>
               );
             })}
           </nav>
+        )}
+
+        {/* Settings Bottom Sheet (Language, Accessibility, Privacy & Honest AI) */}
+        {settingsOpen && (
+          <div
+            className="absolute inset-0 z-40 bg-hs-teal/40 backdrop-blur-[2px] flex items-end justify-center"
+            onClick={() => setSettingsOpen(false)}
+          >
+            <div
+              className="w-full bg-hs-cream-light rounded-t-[32px] p-5 space-y-5 shadow-2xl animate-hs-in max-h-[85%] overflow-y-auto phone-scroll"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-black text-hs-teal">{t.settingsTitle}</h2>
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen(false)}
+                  aria-label="Close settings"
+                  className="w-9 h-9 rounded-full bg-white text-hs-teal flex items-center justify-center shadow-xs cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Language Section */}
+              <div className="space-y-2.5">
+                <span className="text-xs font-extrabold text-hs-muted uppercase tracking-wider flex items-center gap-1.5">
+                  <Globe className="w-3.5 h-3.5 text-hs-coral" />
+                  {t.settingsLang}
+                </span>
+                <div className="grid grid-cols-3 gap-2">
+                  {LANG_OPTIONS.map((opt) => {
+                    const active = state.lang === opt.code;
+                    return (
+                      <button
+                        key={opt.code}
+                        type="button"
+                        onClick={() => setLang(opt.code)}
+                        className={`min-h-[58px] p-2.5 rounded-2xl flex flex-col items-center justify-center gap-0.5 transition active:scale-95 cursor-pointer ${
+                          active
+                            ? 'bg-hs-teal text-white shadow-xs'
+                            : 'bg-white text-hs-teal hover:bg-hs-cream'
+                        }`}
+                      >
+                        <span className="text-sm font-extrabold">{opt.native}</span>
+                        <span
+                          className={`text-[10px] font-semibold ${
+                            active ? 'text-hs-yellow' : 'text-hs-muted'
+                          }`}
+                        >
+                          {opt.name}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Built for Everyone (Accessibility & Inclusion) */}
+              <div className="hs-card-sm p-4 space-y-2.5">
+                <span className="text-xs font-extrabold text-hs-teal flex items-center gap-1.5">
+                  <Smartphone className="w-4 h-4 text-hs-coral" />
+                  {t.settingsDesignedTitle}
+                </span>
+                <ul className="space-y-1.5 text-xs text-hs-charcoal/85">
+                  <li className="flex items-start gap-2">
+                    <Check className="w-3.5 h-3.5 text-hs-teal shrink-0 mt-0.5" />
+                    <span>{t.settingsDesigned1}</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <Check className="w-3.5 h-3.5 text-hs-teal shrink-0 mt-0.5" />
+                    <span>{t.settingsDesigned2}</span>
+                  </li>
+                </ul>
+              </div>
+
+              {/* Honest AI & Prototype Disclosure */}
+              <div className="p-4 rounded-2xl bg-hs-lavender space-y-1.5">
+                <span className="text-xs font-extrabold text-hs-teal flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-hs-lavender-dark" />
+                  {t.settingsHonestTitle}
+                </span>
+                <p className="text-[11px] font-medium text-hs-charcoal/85 leading-relaxed">
+                  {t.settingsHonestBody}
+                </p>
+              </div>
+            </div>
+          </div>
         )}
       </div>
     </div>

@@ -21,8 +21,9 @@ import {
 } from '../engine/aiRules';
 
 export type EvaluatorRole = 'donor' | 'volunteer' | 'kitchen';
-export type ScreenId = 1 | 2 | 3 | 4 | 5 | 6;
-export type DonorTab = 'post' | 'track' | 'messages';
+export type ScreenId = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+export type DonorTab = 'home' | 'post' | 'track' | 'messages';
+export type KitchenTab = 'home' | 'sms';
 
 export interface DonorDraft {
   title: string;
@@ -72,6 +73,7 @@ export interface PersistedAyuState {
   role: EvaluatorRole;
   screen: ScreenId;
   donorTab: DonorTab;
+  kitchenTab: KitchenTab;
   offlineMode: boolean;
   clockOffsetMinutes: number;
   listings: DonationListing[];
@@ -88,7 +90,7 @@ export interface PersistedAyuState {
   lastStressNotice: string | null;
 }
 
-const STORAGE_KEY = 'ayu_prototype_state_v8';
+const STORAGE_KEY = 'ayu_prototype_state_v9';
 
 function createInitialDraft(): DonorDraft {
   const defaultInterval = getDynamicCookedTimeIntervals(0).find((i) => i.id === 'prev_90m')!;
@@ -139,7 +141,8 @@ function createInitialState(): PersistedAyuState {
     lang: 'en',
     role: 'donor',
     screen: 1,
-    donorTab: 'post',
+    donorTab: 'home',
+    kitchenTab: 'home',
     offlineMode: false,
     clockOffsetMinutes: 0,
     listings: INITIAL_LISTINGS,
@@ -175,6 +178,7 @@ interface AyuContextValue {
   setRole: (role: EvaluatorRole) => void;
   setScreen: (screen: ScreenId) => void;
   setDonorTab: (tab: DonorTab) => void;
+  setKitchenTab: (tab: KitchenTab) => void;
   updateDonorDraft: (patch: Partial<DonorDraft>) => void;
   shortenDonorDraftWindow: (minutes?: number) => void;
   publishDonorListing: () => boolean;
@@ -216,22 +220,37 @@ export const AyuProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [state]);
 
-  // Live 1-second tick for 10:00 Soft-Claim hold timer on Screen 3
+  // Live 1-second tick for 10:00 Soft-Claim hold timer (ticks across ALL screens whenever active!)
   useEffect(() => {
-    if (!state.activeClaimId || state.screen !== 3) return;
+    if (!state.activeClaimId) return;
     const timer = window.setInterval(() => {
       setState((prev) => {
-        if (!prev.activeClaimId || prev.claimHoldSeconds <= 0) return prev;
+        if (!prev.activeClaimId) return prev;
+        if (prev.claimHoldSeconds <= 1) {
+          // Gracefully release expired soft-claim back to open pool
+          return {
+            ...prev,
+            activeClaimId: null,
+            claimHoldSeconds: 600,
+            listings: prev.listings.map((l) =>
+              l.id === prev.activeClaimId ? { ...l, status: 'open' } : l
+            ),
+            lastStressNotice: '10-minute soft-claim hold ended — pack returned to the pool penalty-free.',
+          };
+        }
         return { ...prev, claimHoldSeconds: prev.claimHoldSeconds - 1 };
       });
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [state.activeClaimId, state.screen]);
+  }, [state.activeClaimId]);
 
   const setLang = (lang: Lang) => setState((prev) => ({ ...prev, lang }));
 
   const setDonorTab = (donorTab: DonorTab) =>
     setState((prev) => ({ ...prev, role: 'donor', screen: 1, donorTab }));
+
+  const setKitchenTab = (kitchenTab: KitchenTab) =>
+    setState((prev) => ({ ...prev, role: 'kitchen', screen: 5, kitchenTab }));
 
   const setScreen = (screen: ScreenId) => {
     const inferredRole: EvaluatorRole =
@@ -241,22 +260,13 @@ export const AyuProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const setRole = (role: EvaluatorRole) => {
     setState((prev) => {
-      let targetScreen: ScreenId = prev.screen;
       if (role === 'donor') {
-        targetScreen = 1;
-      } else if (role === 'kitchen') {
-        targetScreen = 5;
-      } else {
-        // Volunteer: route to active step in flow
-        if (prev.kitchenConfirmedId) {
-          targetScreen = 6;
-        } else if (prev.activeClaimId) {
-          targetScreen = prev.screen === 4 ? 4 : 3;
-        } else {
-          targetScreen = 2;
-        }
+        return { ...prev, role: 'donor', screen: 1, donorTab: 'home' };
       }
-      return { ...prev, role, screen: targetScreen };
+      if (role === 'kitchen') {
+        return { ...prev, role: 'kitchen', screen: 5, kitchenTab: 'home' };
+      }
+      return { ...prev, role: 'volunteer', screen: 0 };
     });
   };
 
@@ -732,6 +742,7 @@ export const AyuProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setRole,
       setScreen,
       setDonorTab,
+      setKitchenTab,
       updateDonorDraft,
       shortenDonorDraftWindow,
       publishDonorListing,

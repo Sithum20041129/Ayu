@@ -13,19 +13,21 @@ export const OfflineBanner: React.FC = () => {
 
   return (
     <div
-      className="bg-offline text-white px-3 py-2 flex items-center justify-between gap-2 border-b border-slate-600"
+      className="mx-4 mb-2 px-3.5 py-2.5 rounded-2xl bg-hs-yellow-soft border border-hs-yellow/60 text-hs-teal flex items-center justify-between gap-2 shadow-xs"
       role="status"
       aria-live="polite"
     >
-      <div className="flex items-center gap-2 min-w-0">
-        <WifiOff className="w-4 h-4 text-amber-300 shrink-0" />
+      <div className="flex items-center gap-2.5 min-w-0">
+        <div className="w-8 h-8 rounded-full bg-hs-yellow text-hs-teal flex items-center justify-center shrink-0">
+          <WifiOff className="w-4 h-4" />
+        </div>
         <div className="min-w-0">
-          <p className="text-xs font-bold leading-tight truncate">
+          <p className="text-xs font-extrabold leading-tight truncate">
             {state.offlineMode ? t.offlineBanner : `${state.offlineQueue.length} ${t.offlineQueued}`}
           </p>
           {state.offlineQueue.length > 0 && (
-            <p className="text-[11px] text-slate-300 truncate">
-              {state.offlineQueue.length} item(s) cached locally · 4-digit PIN works offline
+            <p className="text-[11px] text-hs-muted truncate">
+              {state.offlineQueue.length} saved locally · 4-digit PIN works offline
             </p>
           )}
         </div>
@@ -34,7 +36,7 @@ export const OfflineBanner: React.FC = () => {
       <button
         type="button"
         onClick={syncOfflineQueueNow}
-        className="shrink-0 min-h-[36px] px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer"
+        className="shrink-0 min-h-[36px] px-3 py-1 rounded-full bg-hs-teal hover:bg-hs-teal-dark text-white text-xs font-bold inline-flex items-center gap-1.5 transition active:scale-95 cursor-pointer"
       >
         <RefreshCw className="w-3.5 h-3.5" />
         {t.syncNow}
