@@ -5,11 +5,14 @@ import {
   ClipboardCheck,
   Leaf,
   ListFilter,
+  MessageSquareText,
+  PackageCheck,
+  PlusCircle,
   QrCode,
   Signal,
   WifiOff,
 } from 'lucide-react';
-import { type ScreenId, useAyuStore } from '../context/AyuStore';
+import { type DonorTab, type ScreenId, useAyuStore } from '../context/AyuStore';
 import { I18N, LANG_LABELS, type Lang } from '../data/i18n';
 import { formatClockTime, getCorridorClockMinutes } from '../engine/aiRules';
 import { OfflineBanner } from './OfflineBanner';
@@ -21,10 +24,35 @@ interface PhoneFrameProps {
 const LANGS: Lang[] = ['en', 'si', 'ta'];
 
 export const PhoneFrame: React.FC<PhoneFrameProps> = ({ children }) => {
-  const { state, setLang, setScreen } = useAyuStore();
+  const { state, setLang, setScreen, setDonorTab } = useAyuStore();
   const t = I18N[state.lang];
 
   const showVolunteerNav = state.role === 'volunteer';
+  const showDonorNav = state.role === 'donor';
+
+  const donorBatchCount = state.listings.filter((l) => l.isPrimaryDonor).length;
+  const kitchenSmsCount = state.kitchenMessages.length;
+
+  const donorTabs: {
+    id: DonorTab;
+    label: string;
+    icon: React.ReactNode;
+    badge?: number;
+  }[] = [
+    { id: 'post', label: 'Post', icon: <PlusCircle className="w-4 h-4" /> },
+    {
+      id: 'track',
+      label: 'Packets',
+      icon: <PackageCheck className="w-4 h-4" />,
+      badge: donorBatchCount > 0 ? donorBatchCount : undefined,
+    },
+    {
+      id: 'messages',
+      label: 'Kitchen SMS',
+      icon: <MessageSquareText className="w-4 h-4" />,
+      badge: kitchenSmsCount > 1 ? kitchenSmsCount : undefined,
+    },
+  ];
 
   const volunteerTabs: { id: ScreenId; label: string; icon: React.ReactNode }[] = [
     { id: 2, label: 'Feed', icon: <ListFilter className="w-4 h-4" /> },
@@ -110,6 +138,40 @@ export const PhoneFrame: React.FC<PhoneFrameProps> = ({ children }) => {
         <main className="flex-1 overflow-y-auto phone-scroll bg-surface">
           {children}
         </main>
+
+        {/* Bottom Navigation for Donor Role (48dp touch targets) */}
+        {showDonorNav && (
+          <nav
+            className="bg-white border-t border-slate-200 grid grid-cols-3 shrink-0"
+            aria-label="Donor navigation"
+          >
+            {donorTabs.map((tab) => {
+              const active = state.donorTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setDonorTab(tab.id)}
+                  className={`min-h-[52px] relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold transition-colors cursor-pointer ${
+                    active
+                      ? 'text-safe bg-safe-soft/70 border-t-2 border-safe'
+                      : 'text-ink-muted hover:text-ink'
+                  }`}
+                >
+                  <div className="relative">
+                    {tab.icon}
+                    {tab.badge !== undefined && (
+                      <span className="absolute -top-1.5 -right-2.5 min-w-[15px] h-[15px] px-1 rounded-full bg-safe text-white text-[9px] font-bold flex items-center justify-center countdown">
+                        {tab.badge}
+                      </span>
+                    )}
+                  </div>
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        )}
 
         {/* Bottom Navigation for Volunteer Role (48dp touch targets) */}
         {showVolunteerNav && (

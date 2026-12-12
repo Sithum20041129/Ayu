@@ -1,27 +1,46 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowRight,
+  Award,
   Camera,
+  Check,
   CheckCircle2,
+  Clock,
   KeyRound,
+  MessageSquareText,
+  Navigation,
+  Phone,
   QrCode,
+  RefreshCw,
   ShieldCheck,
-  Thermometer,
+  Truck,
   Wifi,
   WifiOff,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useAyuStore } from '../context/AyuStore';
 import { I18N } from '../data/i18n';
-import { calculateFreshnessWindow, selectActiveRecipientHub } from '../engine/aiRules';
+import {
+  calculateFreshnessWindow,
+  formatClockTime,
+  formatMinutesToClock,
+  getCorridorClockMinutes,
+  selectActiveRecipientHub,
+} from '../engine/aiRules';
+
+type TempState = 'warm' | 'chilled' | 'ambient';
 
 export const Screen4TrustHandoff: React.FC = () => {
-  const { state, completeHandoff, setRole } = useAyuStore();
+  const { state, completeHandoff, syncOfflineQueueNow, setRole, setScreen } = useAyuStore();
   const t = I18N[state.lang];
+
+  const containerRef = useRef<HTMLDivElement | null>(null);
 
   const activeListing =
     state.listings.find((l) => l.id === state.activeClaimId) ||
     state.listings.find((l) => l.id === state.handoffCompletedId) ||
+    state.listings.find((l) => l.status === 'picked_up') ||
     state.listings.find((l) => l.id === state.donorPublishedId) ||
     state.listings[0];
 
@@ -29,10 +48,17 @@ export const Screen4TrustHandoff: React.FC = () => {
     Boolean(activeListing?.trayPhotoCaptured)
   );
   const [sealedOk, setSealedOk] = useState<boolean>(activeListing?.conditionSealed ?? true);
-  const [tempOk, setTempOk] = useState<boolean>(activeListing?.conditionTempOk ?? true);
+  const [tempState, setTempState] = useState<TempState>(
+    activeListing?.storage === 'chilled'
+      ? 'chilled'
+      : activeListing?.storage === 'ambient'
+      ? 'ambient'
+      : 'warm'
+  );
   const [method, setMethod] = useState<'qr' | 'pin'>(state.offlineMode ? 'pin' : 'qr');
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState<string | null>(null);
+  const [showReceiptDetails, setShowReceiptDetails] = useState(false);
 
   if (!activeListing) {
     return (
@@ -47,6 +73,8 @@ export const Screen4TrustHandoff: React.FC = () => {
     activeListing.status === 'picked_up' ||
     activeListing.status === 'delivered';
 
+  const isDelivered = activeListing.status === 'delivered';
+
   const freshness = calculateFreshnessWindow({
     category: activeListing.category,
     storage: activeListing.storage,
@@ -57,6 +85,7 @@ export const Screen4TrustHandoff: React.FC = () => {
   });
 
   const hubRoute = selectActiveRecipientHub(freshness.remainingMinutes);
+  const handoffTimeLabel = formatClockTime(getCorridorClockMinutes(state.clockOffsetMinutes));
 
   const qrPayload = JSON.stringify({
     app: 'AYU-NEXUS-2026',
@@ -67,6 +96,13 @@ export const Screen4TrustHandoff: React.FC = () => {
     hub: hubRoute.hub.hubName,
   });
 
+  const scrollViewportToTop = () => {
+    const scrollParent = containerRef.current?.closest('main');
+    if (scrollParent) {
+      scrollParent.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   const handleConfirm = () => {
     setPinError(null);
     if (method === 'pin' && pinInput.trim() !== activeListing.backupPin) {
@@ -76,80 +112,269 @@ export const Screen4TrustHandoff: React.FC = () => {
     completeHandoff({
       trayPhotoCaptured,
       conditionSealed: sealedOk,
-      conditionTempOk: tempOk,
+      conditionTempOk: true,
       method,
     });
+    window.requestAnimationFrame(scrollViewportToTop);
   };
 
+  // Dedicated Volunteer After-Handoff View (En Route to Partner Kitchen / Delivered)
+  if (isCompleted) {
+    const bandColor =
+      freshness.band === 'safe'
+        ? 'bg-safe'
+        : freshness.band === 'warn'
+        ? 'bg-warn'
+        : 'bg-danger';
+
+    return (
+      <div ref={containerRef} className="p-4 space-y-4 pb-6">
+        {/* Header + Sync Pill */}
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h1 className="text-base font-semibold text-ink leading-tight">
+              {isDelivered ? 'Delivery Completed' : 'En Route to Kitchen'}
+            </h1>
+            <p className="text-xs text-ink-muted mt-0.5">
+              {activeListing.businessName} · {activeListing.weightKg} kg
+            </p>
+          </div>
+          <span
+            className={`shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full border ${
+              activeListing.handoffSyncedOffline || state.offlineMode
+                ? 'bg-warn-soft text-warn border-warn/30'
+                : 'bg-safe-soft text-safe border-safe/20'
+            }`}
+          >
+            {activeListing.handoffSyncedOffline || state.offlineMode ? (
+              <>
+                <WifiOff className="w-3 h-3" />
+                Saved offline
+              </>
+            ) : (
+              <>
+                <Wifi className="w-3 h-3" />
+                Synced
+              </>
+            )}
+          </span>
+        </div>
+
+        {/* Hero Status Confirmation Card */}
+        <section className="rounded-2xl p-3.5 bg-safe-soft border border-safe/30 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-safe">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              {isDelivered
+                ? 'Kitchen Confirmed Arrival'
+                : activeListing.handoffSyncedOffline
+                ? 'Handoff Cached Locally'
+                : 'Handoff Verified & Dispatched'}
+            </span>
+            <span className="text-xs font-bold text-ink countdown flex items-center gap-1">
+              <Clock className="w-3.5 h-3.5 text-safe" />
+              {formatMinutesToClock(freshness.remainingMinutes)} left
+            </span>
+          </div>
+
+          <p className="text-xs text-ink-muted leading-relaxed">
+            {isDelivered
+              ? `${activeListing.confirmedMeals ?? activeListing.estimatedMeals} meals verified by ${hubRoute.hub.contactName}. Your Impact Ledger and streak have been updated.`
+              : `Responsibility transferred from ${activeListing.donorName} at ${handoffTimeLabel} via ${
+                  activeListing.handoffMethod?.toUpperCase() ?? 'QR'
+                }. SMS dispatch alert sent to ${hubRoute.hub.contactName}.`}
+          </p>
+
+          {!isDelivered && (
+            <div className="w-full h-2 rounded-full bg-white/85 overflow-hidden border border-black/10">
+              <div
+                className={`h-full transition-[width] duration-300 ${bandColor}`}
+                style={{ width: `${freshness.percentRemaining}%` }}
+              />
+            </div>
+          )}
+
+          {activeListing.handoffSyncedOffline && (
+            <button
+              type="button"
+              onClick={syncOfflineQueueNow}
+              className="w-full min-h-[40px] rounded-xl bg-white hover:bg-slate-50 border border-safe/30 text-safe text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              Restore Signal &amp; Sync Handoff Now
+            </button>
+          )}
+        </section>
+
+        {/* Auto Re-route Alert if Active */}
+        {hubRoute.isRerouted && !isDelivered && (
+          <div className="p-3 rounded-2xl bg-warn-soft border border-warn/40 text-warn flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+            <div className="space-y-0.5">
+              <p className="text-xs font-semibold">Auto Re-Routed to Nearer Kitchen</p>
+              <p className="text-[11px] text-ink leading-snug">{hubRoute.reason}</p>
+            </div>
+          </div>
+        )}
+
+        {/* Drop-Off Destination Card (Stage 6: Deliver) */}
+        <section className="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-ink flex items-center gap-1.5">
+              <Truck className="w-4 h-4 text-safe" />
+              Drop-Off Destination
+            </span>
+            <span className="text-[11px] font-medium text-ink-muted countdown">
+              {hubRoute.hub.distanceFromNugegodaKm} km · ~12 min
+            </span>
+          </div>
+
+          <div className="space-y-1">
+            <h2 className="text-sm font-semibold text-ink leading-snug">{hubRoute.hub.hubName}</h2>
+            <p className="text-xs text-ink-muted">
+              {hubRoute.hub.area} · Deliver {activeListing.weightKg} kg (~
+              {activeListing.estimatedMeals} meals)
+            </p>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Phone className="w-4 h-4 text-ink-muted shrink-0" />
+              <div className="min-w-0">
+                <p className="text-xs font-medium text-ink truncate">
+                  Kitchen Contact: {hubRoute.hub.contactName}
+                </p>
+                <p className="text-[11px] text-ink-muted countdown">{hubRoute.hub.phone}</p>
+              </div>
+            </div>
+            <a
+              href={`tel:${hubRoute.hub.phone.replace(/\s+/g, '')}`}
+              aria-label={`Call ${hubRoute.hub.contactName}`}
+              className="w-10 h-10 rounded-xl bg-safe-soft hover:bg-emerald-100 border border-safe/25 text-safe flex items-center justify-center shrink-0 transition-colors"
+            >
+              <Phone className="w-4 h-4" />
+            </a>
+          </div>
+
+          {/* Step Guide for Drop-Off */}
+          <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-ink-muted flex items-start gap-2 leading-relaxed">
+            <MessageSquareText className="w-4 h-4 text-safe shrink-0 mt-0.5" />
+            <span>
+              {isDelivered
+                ? `${hubRoute.hub.contactName} confirmed receipt via SMS. No recipient photos taken.`
+                : `At arrival, ${hubRoute.hub.contactName} replies "YES ${activeListing.estimatedMeals}" via SMS (no app needed) to verify your rescue.`}
+            </span>
+          </div>
+        </section>
+
+        {/* Expandable Trust-Chain Timestamp Receipt */}
+        <section className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setShowReceiptDetails((v) => !v)}
+            className="w-full px-3.5 py-2.5 text-left flex items-center justify-between text-xs font-semibold text-ink hover:bg-slate-50 transition-colors cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-safe" />
+              Trust-Chain Pickup Record
+            </span>
+            <span className="text-[11px] font-medium text-ink-muted">
+              {showReceiptDetails ? 'Hide' : 'View'}
+            </span>
+          </button>
+
+          {showReceiptDetails && (
+            <div className="px-3.5 pb-3 pt-2 border-t border-slate-100 space-y-1.5 text-xs text-ink-muted">
+              <p className="flex items-center gap-2">
+                <Check className="w-3.5 h-3.5 text-safe shrink-0" />
+                <span>
+                  Method: {activeListing.handoffMethod?.toUpperCase() ?? 'QR'} · Backup PIN{' '}
+                  <strong className="text-ink countdown">{activeListing.backupPin}</strong>
+                </span>
+              </p>
+              <p className="flex items-center gap-2">
+                <Check className="w-3.5 h-3.5 text-safe shrink-0" />
+                <span>
+                  Condition: Sealed ({activeListing.conditionSealed ? 'Yes' : 'No'}) · Temp (
+                  {tempState})
+                </span>
+              </p>
+              <p className="flex items-center gap-2">
+                <Check className="w-3.5 h-3.5 text-safe shrink-0" />
+                <span>
+                  Tray photo: {activeListing.trayPhotoCaptured ? 'Captured (Zero PII)' : 'Skipped'}
+                </span>
+              </p>
+            </div>
+          )}
+        </section>
+
+        {/* Primary Next-Step CTA */}
+        {isDelivered ? (
+          <button
+            type="button"
+            onClick={() => setScreen(6)}
+            className="w-full min-h-[52px] rounded-2xl bg-safe hover:bg-emerald-900 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+          >
+            <Award className="w-4 h-4" />
+            View My Impact Ledger (Screen 6)
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setRole('kitchen')}
+            className="w-full min-h-[52px] rounded-2xl bg-safe hover:bg-emerald-900 text-white text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+          >
+            <Navigation className="w-4 h-4" />
+            Open {hubRoute.hub.contactName}'s Kitchen SMS (Screen 5)
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  // Pre-Handoff Verification Form (Matches R1 Wireframe Screen 4)
   return (
-    <div className="p-3.5 space-y-3.5 pb-6">
+    <div ref={containerRef} className="p-4 space-y-4 pb-6">
       {/* Header + Offline Sync Status Pill */}
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h1 className="text-lg font-extrabold text-ink leading-tight">{t.s4Title}</h1>
-          <p className="text-xs font-medium text-ink-muted">
+          <h1 className="text-base font-semibold text-ink leading-tight">{t.s4Title}</h1>
+          <p className="text-xs text-ink-muted mt-0.5">
             {activeListing.businessName} · {activeListing.weightKg} kg
           </p>
         </div>
 
         <span
-          className={`shrink-0 inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-1 rounded-full border ${
+          className={`shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full border ${
             state.offlineMode
-              ? 'bg-amber-100 text-amber-900 border-amber-300'
+              ? 'bg-warn-soft text-warn border-warn/30'
               : 'bg-safe-soft text-safe border-safe/20'
           }`}
         >
           {state.offlineMode ? (
             <>
               <WifiOff className="w-3 h-3" />
-              Offline Queue
+              Saved locally
             </>
           ) : (
             <>
               <Wifi className="w-3 h-3" />
-              Live Sync
+              Live sync
             </>
           )}
         </span>
       </div>
 
-      {/* Handoff Completed Banner */}
-      {isCompleted && (
-        <div className="p-3.5 rounded-2xl bg-safe-soft border border-safe/30 space-y-2.5">
-          <div className="flex items-center gap-2 text-safe font-extrabold text-xs">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>
-              Handoff Verified{' '}
-              {activeListing.handoffSyncedOffline
-                ? '(Cached Offline · Ready to Sync)'
-                : '(Trust-Chain Recorded)'}
-            </span>
-          </div>
-          <p className="text-xs text-ink-muted leading-snug">
-            Dispatch alert sent to <strong className="text-ink">{hubRoute.hub.hubName}</strong>.
-            Next step: Fathima confirms arrival via SMS (no app required).
-          </p>
-          <button
-            type="button"
-            onClick={() => setRole('kitchen')}
-            className="w-full min-h-[48px] rounded-xl bg-safe hover:bg-emerald-900 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer"
-          >
-            Open Fathima's Kitchen SMS (Screen 5)
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
-      )}
-
-      {/* Step 1: 15s Tray Photo Capture */}
-      <section className="bg-white rounded-2xl p-3 border border-slate-200 shadow-xs space-y-2">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-extrabold text-ink flex items-center gap-1.5">
-            <Camera className="w-4 h-4 text-safe" />
-            1. {t.s4TrayPhoto}
-          </span>
+      {/* Step 1: 15s Quick Tray Photo */}
+      <section className="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-ink">1. {t.s4TrayPhoto}</span>
           {trayPhotoCaptured && (
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-safe-soft text-safe">
-              Captured · 7:14 pm
+            <span className="text-[11px] font-medium text-safe countdown">
+              Captured · {handoffTimeLabel}
             </span>
           )}
         </div>
@@ -157,74 +382,100 @@ export const Screen4TrustHandoff: React.FC = () => {
         <button
           type="button"
           onClick={() => setTrayPhotoCaptured(true)}
-          className={`w-full min-h-[56px] rounded-xl border-2 border-dashed flex items-center justify-center gap-2 text-xs font-bold transition cursor-pointer ${
+          className={`w-full min-h-[60px] rounded-xl border border-dashed flex items-center justify-center gap-2 px-3 text-xs font-medium transition-colors cursor-pointer ${
             trayPhotoCaptured
-              ? 'bg-safe-soft/70 border-safe text-safe'
+              ? 'bg-safe-soft/70 border-safe text-safe font-semibold'
               : 'bg-slate-50 border-slate-300 text-ink hover:bg-slate-100'
           }`}
         >
           {trayPhotoCaptured ? (
             <>
-              <CheckCircle2 className="w-4 h-4" />
-              3 Sealed Steel Trays Verified (No Faces / Zero PII)
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>Sealed trays verified (No faces · Zero PII)</span>
             </>
           ) : (
             <>
-              <Camera className="w-4 h-4" />
-              Tap to Capture Quick Tray Photo (15s)
+              <Camera className="w-4 h-4 shrink-0" />
+              <span>Snap open/sealed tray photo (15s)</span>
             </>
           )}
         </button>
       </section>
 
-      {/* Step 2: 2-Tap Condition Check */}
-      <section className="bg-white rounded-2xl p-3 border border-slate-200 shadow-xs space-y-2.5">
-        <span className="text-xs font-extrabold text-ink flex items-center gap-1.5">
-          <Thermometer className="w-4 h-4 text-safe" />
-          2. 2-Tap Condition Check
-        </span>
+      {/* Step 2: Quick Condition Check (2 taps — Matches R1 Wireframe) */}
+      <section className="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-3">
+        <span className="block text-xs font-semibold text-ink">2. Quick Condition Check</span>
 
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => setSealedOk((v) => !v)}
-            className={`min-h-[48px] px-3 py-2 rounded-xl border text-xs font-extrabold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-              sealedOk
-                ? 'bg-safe text-white border-safe'
-                : 'bg-danger-soft text-danger border-danger/30'
-            }`}
-          >
-            <ShieldCheck className="w-4 h-4" />
-            {t.s4SealedQ} {sealedOk ? 'YES' : 'NO'}
-          </button>
+        {/* Sealed? Yes / No */}
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-medium text-ink-muted">{t.s4SealedQ}</span>
+          <div className="grid grid-cols-2 gap-1.5 w-44">
+            <button
+              type="button"
+              onClick={() => setSealedOk(true)}
+              className={`min-h-[42px] rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
+                sealedOk
+                  ? 'bg-safe text-white border-safe'
+                  : 'bg-slate-50 text-ink border-slate-200 hover:bg-slate-100'
+              }`}
+            >
+              Yes
+            </button>
+            <button
+              type="button"
+              onClick={() => setSealedOk(false)}
+              className={`min-h-[42px] rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
+                !sealedOk
+                  ? 'bg-danger text-white border-danger'
+                  : 'bg-slate-50 text-ink border-slate-200 hover:bg-slate-100'
+              }`}
+            >
+              No
+            </button>
+          </div>
+        </div>
 
-          <button
-            type="button"
-            onClick={() => setTempOk((v) => !v)}
-            className={`min-h-[48px] px-3 py-2 rounded-xl border text-xs font-extrabold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-              tempOk
-                ? 'bg-safe text-white border-safe'
-                : 'bg-danger-soft text-danger border-danger/30'
-            }`}
-          >
-            <Thermometer className="w-4 h-4" />
-            {t.s4TempQ} {tempOk ? 'YES' : 'NO'}
-          </button>
+        {/* Temp? Warm / Chilled / Ambient */}
+        <div className="space-y-1.5">
+          <span className="block text-xs font-medium text-ink-muted">{t.s4TempQ}</span>
+          <div className="grid grid-cols-3 gap-1.5">
+            {(
+              [
+                { id: 'warm', label: 'Warm' },
+                { id: 'chilled', label: 'Chilled' },
+                { id: 'ambient', label: 'Ambient' },
+              ] as { id: TempState; label: string }[]
+            ).map((opt) => {
+              const active = tempState === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setTempState(opt.id)}
+                  className={`min-h-[42px] rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-ink text-white border-ink'
+                      : 'bg-slate-50 text-ink border-slate-200 hover:bg-slate-100 font-medium'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </section>
 
-      {/* Step 3: Scannable QR Code + 4-Digit Backup PIN (Works Offline) */}
-      <section className="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-extrabold text-ink">{t.s4QrPinTitle}</span>
-        </div>
+      {/* Step 3: Timestamped QR / 4-Digit Backup PIN Handoff */}
+      <section className="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-3">
+        <span className="block text-xs font-semibold text-ink">3. {t.s4QrPinTitle}</span>
 
         {/* Mode Toggle: QR vs 4-Digit PIN */}
-        <div className="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl">
+        <div className="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
           <button
             type="button"
             onClick={() => setMethod('qr')}
-            className={`min-h-[40px] rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+            className={`min-h-[40px] rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
               method === 'qr' ? 'bg-white text-ink shadow-xs' : 'text-ink-muted'
             }`}
           >
@@ -234,7 +485,7 @@ export const Screen4TrustHandoff: React.FC = () => {
           <button
             type="button"
             onClick={() => setMethod('pin')}
-            className={`min-h-[40px] rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+            className={`min-h-[40px] rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
               method === 'pin' ? 'bg-white text-ink shadow-xs' : 'text-ink-muted'
             }`}
           >
@@ -244,26 +495,27 @@ export const Screen4TrustHandoff: React.FC = () => {
         </div>
 
         {method === 'qr' ? (
-          <div className="flex flex-col items-center gap-2 py-2">
-            <div className="p-3 bg-white rounded-2xl border-2 border-slate-200 shadow-xs">
-              <QRCodeSVG value={qrPayload} size={144} level="M" />
+          <div className="flex flex-col items-center gap-2 py-1.5">
+            <div className="p-3 bg-white rounded-2xl border border-slate-200">
+              <QRCodeSVG value={qrPayload} size={140} level="M" />
             </div>
-            <p className="text-[11px] font-semibold text-ink-muted text-center">
-              Donor Nimal scans or shows QR · Backup PIN:{' '}
-              <strong className="text-ink countdown">{activeListing.backupPin}</strong>
+            <p className="text-xs text-ink-muted text-center">
+              Backup PIN:{' '}
+              <strong className="text-ink font-bold countdown">{activeListing.backupPin}</strong> ·
+              Donor scans to transfer responsibility
             </p>
           </div>
         ) : (
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-ink-muted">Works 100% offline:</span>
+              <span className="text-ink-muted">Works 100% offline:</span>
               <button
                 type="button"
                 onClick={() => {
                   setPinInput(activeListing.backupPin);
                   setPinError(null);
                 }}
-                className="text-safe font-bold underline cursor-pointer"
+                className="text-safe font-semibold underline cursor-pointer"
               >
                 Auto-fill {activeListing.backupPin}
               </button>
@@ -278,9 +530,9 @@ export const Screen4TrustHandoff: React.FC = () => {
                 setPinError(null);
               }}
               placeholder={`Enter ${activeListing.backupPin}`}
-              className="w-full min-h-[48px] text-center text-xl font-extrabold tracking-[0.4em] countdown rounded-xl border-2 border-slate-300 focus:border-safe focus:outline-none bg-slate-50"
+              className="w-full min-h-[48px] text-center text-xl font-bold tracking-[0.4em] countdown rounded-xl border border-slate-300 focus:border-safe focus:outline-none bg-slate-50"
             />
-            {pinError && <p className="text-xs font-bold text-danger">{pinError}</p>}
+            {pinError && <p className="text-xs font-medium text-danger">{pinError}</p>}
           </div>
         )}
 
@@ -288,15 +540,15 @@ export const Screen4TrustHandoff: React.FC = () => {
         <button
           type="button"
           onClick={handleConfirm}
-          disabled={!sealedOk || !tempOk}
-          className="w-full min-h-[52px] rounded-2xl bg-safe hover:bg-emerald-900 disabled:bg-slate-400 text-white font-extrabold text-sm shadow-md transition cursor-pointer"
+          disabled={!sealedOk}
+          className="w-full min-h-[52px] rounded-2xl bg-safe hover:bg-emerald-900 disabled:bg-slate-300 disabled:text-slate-600 text-white font-semibold text-sm transition-colors cursor-pointer"
         >
           {state.offlineMode ? 'Save Offline Handoff & Dispatch' : t.s4CompleteCta}
         </button>
 
-        {(!sealedOk || !tempOk) && (
-          <p className="text-[11px] font-semibold text-danger text-center">
-            Both safety checks (Sealed & Safe Temp) must be YES to complete handoff.
+        {!sealedOk && (
+          <p className="text-xs font-medium text-danger text-center">
+            Trays must be sealed to safely complete handoff.
           </p>
         )}
       </section>

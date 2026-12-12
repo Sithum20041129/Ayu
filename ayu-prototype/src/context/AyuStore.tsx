@@ -22,6 +22,7 @@ import {
 
 export type EvaluatorRole = 'donor' | 'volunteer' | 'kitchen';
 export type ScreenId = 1 | 2 | 3 | 4 | 5 | 6;
+export type DonorTab = 'post' | 'track' | 'messages';
 
 export interface DonorDraft {
   title: string;
@@ -70,6 +71,7 @@ export interface PersistedAyuState {
   lang: Lang;
   role: EvaluatorRole;
   screen: ScreenId;
+  donorTab: DonorTab;
   offlineMode: boolean;
   clockOffsetMinutes: number;
   listings: DonationListing[];
@@ -86,7 +88,7 @@ export interface PersistedAyuState {
   lastStressNotice: string | null;
 }
 
-const STORAGE_KEY = 'ayu_prototype_state_v7';
+const STORAGE_KEY = 'ayu_prototype_state_v8';
 
 function createInitialDraft(): DonorDraft {
   const defaultInterval = getDynamicCookedTimeIntervals(0).find((i) => i.id === 'prev_90m')!;
@@ -137,6 +139,7 @@ function createInitialState(): PersistedAyuState {
     lang: 'en',
     role: 'donor',
     screen: 1,
+    donorTab: 'post',
     offlineMode: false,
     clockOffsetMinutes: 0,
     listings: INITIAL_LISTINGS,
@@ -171,9 +174,11 @@ interface AyuContextValue {
   setLang: (lang: Lang) => void;
   setRole: (role: EvaluatorRole) => void;
   setScreen: (screen: ScreenId) => void;
+  setDonorTab: (tab: DonorTab) => void;
   updateDonorDraft: (patch: Partial<DonorDraft>) => void;
   shortenDonorDraftWindow: (minutes?: number) => void;
   publishDonorListing: () => boolean;
+  cancelDonorListing: (listingId?: string) => void;
   softClaimListing: (listingId: string) => void;
   releaseSoftClaim: () => void;
   proceedToHandoff: () => void;
@@ -224,6 +229,9 @@ export const AyuProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [state.activeClaimId, state.screen]);
 
   const setLang = (lang: Lang) => setState((prev) => ({ ...prev, lang }));
+
+  const setDonorTab = (donorTab: DonorTab) =>
+    setState((prev) => ({ ...prev, role: 'donor', screen: 1, donorTab }));
 
   const setScreen = (screen: ScreenId) => {
     const inferredRole: EvaluatorRole =
@@ -304,7 +312,16 @@ export const AyuProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ? 'Halal-certified kitchen'
         : 'Non-Halal kitchen';
 
-    const newId = 'listing-nimal-primary';
+    const existingDonorBatches = state.listings.filter((l) => l.isPrimaryDonor).length;
+    const newId =
+      existingDonorBatches === 0
+        ? 'listing-nimal-primary'
+        : `listing-nimal-${existingDonorBatches + 1}-${Date.now().toString().slice(-4)}`;
+    const backupPin =
+      existingDonorBatches === 0
+        ? NIMAL_DEFAULT_DRAFT.backupPin
+        : String(4821 + existingDonorBatches * 113).slice(0, 4);
+
     const newListing: DonationListing = {
       id: newId,
       donorName: NIMAL_DEFAULT_DRAFT.donorName,
@@ -324,7 +341,7 @@ export const AyuProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       coldBagRecommended: draft.category !== 'dry_bakery',
       pickupGate: NIMAL_DEFAULT_DRAFT.pickupGate,
       contactPhone: NIMAL_DEFAULT_DRAFT.contactPhone,
-      backupPin: NIMAL_DEFAULT_DRAFT.backupPin,
+      backupPin,
       status: 'open',
       isPrimaryDonor: true,
       handlingChecks: {
@@ -341,28 +358,61 @@ export const AyuProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
 
     setState((prev) => {
-      const others = prev.listings.filter((l) => l.id !== newId);
+      const freshDraft = createInitialDraft();
       return {
         ...prev,
-        listings: [newListing, ...others],
+        listings: [newListing, ...prev.listings],
         donorPublishedId: newId,
+        donorTab: 'track',
+        donorDraft: {
+          ...freshDraft,
+          halalStatus: prev.donorDraft.halalStatus,
+          halalCertified: prev.donorDraft.halalCertified,
+        },
         lastStressNotice: null,
       };
     });
     return true;
   };
 
+  const cancelDonorListing = (listingId?: string) => {
+    setState((prev) => {
+      const targetId = listingId ?? prev.donorPublishedId;
+      if (!targetId) return prev;
+      const remainingListings = prev.listings.filter((l) => l.id !== targetId);
+      const nextDonorListing = remainingListings.find((l) => l.isPrimaryDonor);
+      return {
+        ...prev,
+        listings: remainingListings,
+        donorPublishedId: nextDonorListing?.id ?? null,
+        activeClaimId: prev.activeClaimId === targetId ? null : prev.activeClaimId,
+      };
+    });
+  };
+
   const softClaimListing = (listingId: string) => {
-    setState((prev) => ({
-      ...prev,
-      activeClaimId: listingId,
-      claimHoldSeconds: 600,
-      role: 'volunteer',
-      screen: 3,
-      listings: prev.listings.map((l) =>
-        l.id === listingId ? { ...l, status: 'claimed' } : l
-      ),
-    }));
+    setState((prev) => {
+      // Enforce 1 active rescue at a time (prevents over-claiming or orphaned claims)
+      const hasActiveClaim = Boolean(
+        prev.activeClaimId &&
+          prev.listings.some((l) => l.id === prev.activeClaimId && l.status === 'claimed')
+      );
+      const hasInTransit = prev.listings.some((l) => l.status === 'picked_up');
+      if (hasActiveClaim || hasInTransit) {
+        return prev;
+      }
+
+      return {
+        ...prev,
+        activeClaimId: listingId,
+        claimHoldSeconds: 600,
+        role: 'volunteer',
+        screen: 3,
+        listings: prev.listings.map((l) =>
+          l.id === listingId ? { ...l, status: 'claimed' } : l
+        ),
+      };
+    });
   };
 
   const releaseSoftClaim = () => {
@@ -605,6 +655,7 @@ export const AyuProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ...prev,
         role: 'donor',
         screen: 1,
+        donorTab: 'post',
         donorDraft: {
           ...prev.donorDraft,
           freshnessGenerated: true,
@@ -680,9 +731,11 @@ export const AyuProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setLang,
       setRole,
       setScreen,
+      setDonorTab,
       updateDonorDraft,
       shortenDonorDraftWindow,
       publishDonorListing,
+      cancelDonorListing,
       softClaimListing,
       releaseSoftClaim,
       proceedToHandoff,
