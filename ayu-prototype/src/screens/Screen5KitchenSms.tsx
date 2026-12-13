@@ -176,7 +176,7 @@ export const Screen5KitchenSms: React.FC = () => {
                 {msg.tag && (
                   <span
                     className={`inline-block text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${
-                      msg.tag === 'AI-3 ESTIMATED'
+                      msg.tag === 'ESTIMATED'
                         ? 'bg-hs-yellow-soft text-hs-teal'
                         : msg.tag === 'REROUTED'
                         ? 'bg-hs-peach-soft text-danger'

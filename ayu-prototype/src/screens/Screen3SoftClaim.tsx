@@ -280,7 +280,7 @@ export const Screen3SoftClaim: React.FC = () => {
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-extrabold text-hs-teal">
-              {t.s2MissionLabel} (M-2)
+              {t.s2MissionLabel}
             </span>
             <span className="inline-flex items-center gap-1 text-xs font-black text-hs-coral countdown">
               {missionPct}%
@@ -356,8 +356,8 @@ export const Screen3SoftClaim: React.FC = () => {
             <p className="text-[11px] text-hs-muted pt-2 border-t border-hs-cream flex items-start gap-1.5 leading-snug">
               <ShieldCheck className="w-4 h-4 text-hs-teal shrink-0 mt-0.5" />
               <span>
-                Fixed rule (never AI): Counts only in-window meals confirmed via Partner Kitchen
-                SMS. Ranked on improvement, never on poverty.
+                Only meals confirmed by the partner kitchen via SMS count toward this community
+                goal.
               </span>
             </p>
           </div>

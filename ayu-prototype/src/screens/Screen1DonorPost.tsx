@@ -997,7 +997,7 @@ export const Screen1DonorPost: React.FC = () => {
                           {qrOpen && (
                             <div className="flex flex-col items-center gap-2 py-3 bg-hs-cream-light rounded-2xl">
                               <div className="p-3 bg-white rounded-2xl shadow-xs">
-                                <QRCodeSVG value={qrPayload} size={136} level="M" fgColor="#174C4F" />
+                                <QRCodeSVG value={qrPayload} size={136} level="M" fgColor="#14532D" />
                               </div>
                               <p className="text-xs font-medium text-hs-muted text-center px-4">
                                 Show QR or PIN <strong>{listing.backupPin}</strong> to{' '}
@@ -1370,7 +1370,7 @@ export const Screen1DonorPost: React.FC = () => {
               <div>
                 <p className="text-sm font-extrabold text-hs-teal">Reading your tray...</p>
                 <p className="text-xs text-hs-muted">
-                  AI-4 is preparing the dish details &amp; freshness estimate.
+                  Preparing your dish details &amp; safe time estimate...
                 </p>
               </div>
             </div>
@@ -1420,9 +1420,6 @@ export const Screen1DonorPost: React.FC = () => {
           <section className="hs-card p-4 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-hs-teal">
-                <span className="px-2 py-0.5 rounded-full bg-hs-lavender text-hs-lavender-dark text-[10px]">
-                  AI-4
-                </span>
                 {t.s1DescriptionLabel}
               </span>
               <button

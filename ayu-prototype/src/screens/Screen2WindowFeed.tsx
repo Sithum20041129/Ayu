@@ -128,7 +128,7 @@ export const Screen2WindowFeed: React.FC = () => {
           {filteredOut.length > 0 && (
             <div className="pt-2.5 border-t border-hs-cream space-y-1.5">
               <p className="text-[11px] font-bold text-hs-muted">
-                Hidden by AI-2 safety rules ({filteredOut.length}):
+                Not shown — too heavy or closing soon ({filteredOut.length}):
               </p>
               {filteredOut.map((f) => (
                 <div

@@ -324,7 +324,7 @@ export const Screen4TrustHandoff: React.FC = () => {
               <p className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-hs-teal shrink-0" />
                 <span>
-                  Tray photo: {activeListing.trayPhotoCaptured ? 'Captured (Zero PII)' : 'Skipped'}
+                  Tray photo: {activeListing.trayPhotoCaptured ? 'Captured (trays only)' : 'Skipped'}
                 </span>
               </p>
             </div>
@@ -425,7 +425,7 @@ export const Screen4TrustHandoff: React.FC = () => {
                   </div>
                   <span className="text-sm font-extrabold">{t.s4SealedVerified}</span>
                   <span className="text-xs font-semibold text-hs-muted countdown">
-                    {handoffTimeLabel} · Zero PII
+                    {handoffTimeLabel} · Trays only
                   </span>
                 </>
               ) : (
@@ -596,7 +596,7 @@ export const Screen4TrustHandoff: React.FC = () => {
               <div className="flex flex-col items-center gap-3 py-2">
                 <div className="p-4 bg-hs-cream-light rounded-3xl">
                   <div className="p-3 bg-white rounded-2xl shadow-xs">
-                    <QRCodeSVG value={qrPayload} size={152} level="M" fgColor="#174C4F" />
+                    <QRCodeSVG value={qrPayload} size={152} level="M" fgColor="#14532D" />
                   </div>
                 </div>
                 <p className="text-xs font-semibold text-hs-muted text-center">

@@ -71,7 +71,7 @@ export const Screen6ImpactLedger: React.FC = () => {
       {/* M-1 Weekly Rescue Streak */}
       <section className="hs-card p-5 space-y-4">
         <span className="block text-xs font-extrabold text-hs-muted uppercase tracking-wider">
-          {t.s6StreakLabel} (M-1)
+          {t.s6StreakLabel}
         </span>
 
         <div className="flex items-center justify-between gap-3">
@@ -136,7 +136,7 @@ export const Screen6ImpactLedger: React.FC = () => {
       {/* M-3 Private Reliability Score */}
       <section className="rounded-3xl p-5 bg-hs-lavender space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-extrabold text-hs-teal">{t.s6PrivateScore} (M-3)</span>
+          <span className="text-xs font-extrabold text-hs-teal">{t.s6PrivateScore}</span>
           <span className="inline-flex items-center gap-1 text-[11px] font-bold text-hs-lavender-dark bg-white/80 px-2.5 py-0.5 rounded-full">
             <Lock className="w-3 h-3" />
             {t.s6PrivateTag}
@@ -166,7 +166,7 @@ export const Screen6ImpactLedger: React.FC = () => {
       {/* M-4 Dignity-Safe Verified Impact */}
       <section className="hs-card p-5 space-y-4">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-extrabold text-hs-teal">{t.s6VerifiedImpact} (M-4)</span>
+          <span className="text-xs font-extrabold text-hs-teal">{t.s6VerifiedImpact}</span>
           <span
             className={`text-[11px] font-extrabold px-3 py-0.5 rounded-full ${
               isVerified

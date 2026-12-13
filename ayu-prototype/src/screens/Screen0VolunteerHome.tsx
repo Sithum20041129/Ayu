@@ -105,7 +105,7 @@ export const Screen0VolunteerHome: React.FC = () => {
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-hs-lavender text-hs-lavender-dark">
             <Sparkles className="w-3.5 h-3.5" />
-            AI-2
+            Scooter fit
           </span>
           <span className="text-xs font-extrabold text-hs-coral countdown">{ranked.length}</span>
         </div>
@@ -130,7 +130,7 @@ export const Screen0VolunteerHome: React.FC = () => {
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-extrabold text-hs-teal flex items-center gap-1.5">
             <Gift className="w-4 h-4 text-hs-coral" />
-            {t.s2MissionLabel} (M-2)
+            {t.s2MissionLabel}
           </span>
           <span className="text-xs font-black text-hs-teal countdown bg-white/80 px-2.5 py-0.5 rounded-full">
             {state.mission.currentMeals} / {state.mission.targetMeals}

@@ -1,38 +1,38 @@
 @import "tailwindcss";
 
 @theme {
-  /* Headspace-Inspired Core Palette */
-  --color-hs-yellow: #FFCE00;
-  --color-hs-yellow-soft: #FFF5CC;
-  --color-hs-coral: #F47B56;
-  --color-hs-coral-dark: #E0633D;
-  --color-hs-coral-soft: #FDECE6;
-  --color-hs-peach: #F8AFA6;
-  --color-hs-peach-soft: #FDECE9;
-  --color-hs-cream: #F5E8D8;
-  --color-hs-cream-light: #FBF6F0;
-  --color-hs-teal: #174C4F;
-  --color-hs-teal-dark: #10383A;
-  --color-hs-teal-soft: #E3F0EC;
-  --color-hs-green: #B8D9C5;
-  --color-hs-green-soft: #E9F5EE;
-  --color-hs-lavender: #E6E9FF;
-  --color-hs-lavender-dark: #4C5396;
-  --color-hs-charcoal: #333333;
-  --color-hs-muted: #6E6A63;
+  /* AYU Fresh Green & Light Green Core Palette */
+  --color-hs-yellow: #8CE08A;        /* Fresh Spring Light Green highlight */
+  --color-hs-yellow-soft: #DCFCE7;   /* Soft Mint highlight surface */
+  --color-hs-coral: #1F8A4C;         /* Primary Vibrant Leaf Green CTA & accent */
+  --color-hs-coral-dark: #166A39;    /* Deep Leaf Green hover */
+  --color-hs-coral-soft: #E6F7EC;    /* Light Mint accent tint */
+  --color-hs-peach: #9AE6B4;         /* Pastel Light Green secondary border/tint */
+  --color-hs-peach-soft: #ECFDF3;    /* Ultra-soft Mint card surface */
+  --color-hs-cream: #E8F5EC;         /* Soft Sage pill/input surface */
+  --color-hs-cream-light: #FFFFFF;   /* Crisp White app page background */
+  --color-hs-teal: #14532D;          /* Deep Forest Green anchor (9.2:1 on white) */
+  --color-hs-teal-dark: #0D3B1E;     /* Deeper Forest Green hover */
+  --color-hs-teal-soft: #DCFCE7;     /* Light Green soft surface */
+  --color-hs-green: #86EFAC;         /* Crisp Light Green accent */
+  --color-hs-green-soft: #E8F8EE;    /* Soft Mint surface */
+  --color-hs-lavender: #E3F6EA;      /* Harmonized Mint-Sage secondary surface */
+  --color-hs-lavender-dark: #166534; /* Forest Green secondary text */
+  --color-hs-charcoal: #1E2E24;      /* Forest-tinted Charcoal body text */
+  --color-hs-muted: #4B6355;         /* Calm Muted Sage secondary text */
 
-  /* Semantic Aliases (maintaining clarity & high contrast) */
-  --color-safe: #174C4F;
-  --color-safe-soft: #E9F5EE;
-  --color-warn: #C2591A;
-  --color-warn-soft: #FFF5CC;
-  --color-danger: #C83E37;
-  --color-danger-soft: #FDECE9;
-  --color-surface: #FBF6F0;
-  --color-ink: #174C4F;
-  --color-ink-body: #333333;
-  --color-ink-muted: #6E6A63;
-  --color-offline: #174C4F;
+  /* Semantic Aliases (high-contrast outdoor green palette) */
+  --color-safe: #14532D;
+  --color-safe-soft: #E8F8EE;
+  --color-warn: #166534;
+  --color-warn-soft: #DCFCE7;
+  --color-danger: #B91C1C;
+  --color-danger-soft: #FEF2F2;
+  --color-surface: #FFFFFF;
+  --color-ink: #14532D;
+  --color-ink-body: #1E2E24;
+  --color-ink-muted: #4B6355;
+  --color-offline: #14532D;
 
   --font-display: "Nunito", "Noto Sans Sinhala", "Noto Sans Tamil", system-ui, sans-serif;
   --font-body: "Nunito Sans", "Noto Sans Sinhala", "Noto Sans Tamil", system-ui, sans-serif;
@@ -40,8 +40,8 @@
 
 body {
   font-family: var(--font-body);
-  background-color: #EFE2D2;
-  color: #333333;
+  background-color: #FFFFFF;
+  color: #1E2E24;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -53,17 +53,19 @@ h1, h2, h3, h4, .font-display {
   font-variant-numeric: tabular-nums;
 }
 
-/* Soft, friendly shadows */
+/* Soft, crisp cards on white background */
 .hs-card {
   background-color: #FFFFFF;
   border-radius: 1.5rem;
-  box-shadow: 0 6px 24px -6px rgba(23, 76, 79, 0.08), 0 2px 6px -1px rgba(23, 76, 79, 0.04);
+  border: 1px solid rgba(20, 83, 45, 0.1);
+  box-shadow: 0 6px 24px -6px rgba(20, 83, 45, 0.08), 0 2px 6px -1px rgba(20, 83, 45, 0.04);
 }
 
 .hs-card-sm {
   background-color: #FFFFFF;
   border-radius: 1.25rem;
-  box-shadow: 0 4px 16px -4px rgba(23, 76, 79, 0.07);
+  border: 1px solid rgba(20, 83, 45, 0.1);
+  box-shadow: 0 4px 16px -4px rgba(20, 83, 45, 0.07);
 }
 
 /* Custom subtle scrollbar inside phone frame */
@@ -74,11 +76,11 @@ h1, h2, h3, h4, .font-display {
   background: transparent;
 }
 .phone-scroll::-webkit-scrollbar-thumb {
-  background: rgba(23, 76, 79, 0.18);
+  background: rgba(20, 83, 45, 0.2);
   border-radius: 9999px;
 }
 
-/* Subtle Headspace-style micro-animations */
+/* Subtle micro-animations */
 @keyframes hs-fade-up {
   from {
     opacity: 0;

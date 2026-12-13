@@ -55,7 +55,7 @@ export interface KitchenSmsMessage {
   id: string;
   sender: 'ayu' | 'fathima';
   time: string;
-  tag?: 'AI-3 ESTIMATED' | 'CONFIRMED DISPATCH' | 'REROUTED' | 'VERIFIED';
+  tag?: 'ESTIMATED' | 'CONFIRMED DISPATCH' | 'REROUTED' | 'VERIFIED';
   text: string;
   hasVoiceNote?: boolean;
   voiceDuration?: string;
@@ -90,7 +90,7 @@ export interface PersistedAyuState {
   lastStressNotice: string | null;
 }
 
-const STORAGE_KEY = 'ayu_prototype_state_v9';
+const STORAGE_KEY = 'ayu_prototype_state_v10';
 
 function createInitialDraft(): DonorDraft {
   const defaultInterval = getDynamicCookedTimeIntervals(0).find((i) => i.id === 'prev_90m')!;
@@ -128,8 +128,8 @@ function createInitialKitchenMessages(): KitchenSmsMessage[] {
       id: 'sms-1',
       sender: 'ayu',
       time: '4:00 pm',
-      tag: 'AI-3 ESTIMATED',
-      text: 'AYU Forecast (Estimated · Not Confirmed): Nugegoda corridor likely has ~18–25 hot rice & curry meals tonight around 7:15 pm. No prep needed yet — we will text once a rider confirms pickup.',
+      tag: 'ESTIMATED',
+      text: 'AYU Early Estimate (Not Confirmed Yet): Nugegoda area may have ~18–25 hot rice & curry meals tonight around 7:15 pm. No prep needed yet — we will text once a rider confirms pickup.',
       hasVoiceNote: true,
       voiceDuration: '0:12 (සිං / தமி)',
     },
