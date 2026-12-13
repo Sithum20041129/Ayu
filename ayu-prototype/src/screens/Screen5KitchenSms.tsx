@@ -13,8 +13,8 @@ import {
 } from 'lucide-react';
 import { SunClockIllustration } from '../components/Illustrations';
 import { useAyuStore } from '../context/AyuStore';
-import { PRIMARY_HUB } from '../data/corridorData';
 import { I18N } from '../data/i18n';
+import { calculateFreshnessWindow, selectActiveRecipientHub } from '../engine/aiRules';
 
 export const Screen5KitchenSms: React.FC = () => {
   const { state, submitKitchenReply, setScreen, setKitchenTab } = useAyuStore();
@@ -29,6 +29,27 @@ export const Screen5KitchenSms: React.FC = () => {
   const hasDispatch = state.kitchenMessages.some(
     (m) => m.tag === 'CONFIRMED DISPATCH' || m.tag === 'REROUTED'
   );
+
+  // Derive active hub dynamically so stress re-routes update header & card automatically
+  const activeListing =
+    state.listings.find((l) => l.id === state.handoffCompletedId) ||
+    state.listings.find((l) => l.id === state.activeClaimId) ||
+    state.listings.find((l) => l.id === state.kitchenConfirmedId) ||
+    state.listings.find((l) => l.status === 'picked_up' || l.status === 'delivered') ||
+    state.listings.find((l) => l.id === state.donorPublishedId);
+
+  const activeRemainingMinutes = activeListing
+    ? calculateFreshnessWindow({
+        category: activeListing.category,
+        storage: activeListing.storage,
+        elapsedMinutes: activeListing.elapsedMinutes,
+        shortenedMinutes: activeListing.shortenedMinutes,
+        clockOffsetMinutes: state.clockOffsetMinutes,
+        baseRemainingOverride: activeListing.baseRemainingOverride,
+      }).remainingMinutes
+    : 60;
+
+  const { hub: activeHub, isRerouted } = selectActiveRecipientHub(activeRemainingMinutes);
 
   // =========================================================================
   // KITCHEN HOME VIEW (Friendly "No App Needed" Overview)
@@ -69,10 +90,15 @@ export const Screen5KitchenSms: React.FC = () => {
 
         {/* Live Dispatch / Confirmation Action Card */}
         <section className="hs-card p-5 space-y-3.5">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-hs-yellow-soft text-hs-teal">
-              {PRIMARY_HUB.hubName}
+              {activeHub.hubName}
             </span>
+            {isRerouted && (
+              <span className="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-danger-soft text-danger">
+                Re-routed · {activeHub.distanceFromNugegodaKm} km
+              </span>
+            )}
           </div>
 
           <div className="flex items-start gap-3">
@@ -144,9 +170,12 @@ export const Screen5KitchenSms: React.FC = () => {
           </div>
           <div className="min-w-0">
             <h1 className="text-sm font-extrabold leading-tight truncate">
-              {t.s5Title} · {PRIMARY_HUB.contactName}
+              {t.s5Title} · {activeHub.contactName}
             </h1>
-            <p className="text-[11px] text-hs-green truncate">{PRIMARY_HUB.hubName}</p>
+            <p className="text-[11px] text-hs-green truncate">
+              {activeHub.hubName}
+              {isRerouted ? ' (Re-routed nearer)' : ''}
+            </p>
           </div>
         </div>
         <span className="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-white/15 shrink-0">
