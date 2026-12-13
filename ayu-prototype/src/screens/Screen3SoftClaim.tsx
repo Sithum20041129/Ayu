@@ -80,7 +80,7 @@ export const Screen3SoftClaim: React.FC = () => {
                 onClick={() => softClaimListing(firstOpen.id)}
                 className="w-full min-h-[48px] rounded-full bg-hs-cream hover:bg-hs-yellow-soft text-hs-teal text-xs font-extrabold transition cursor-pointer"
               >
-                Quick Soft-Claim: {firstOpen.businessName}
+                Quick Hold: {firstOpen.businessName}
               </button>
             )}
           </div>
@@ -134,7 +134,7 @@ export const Screen3SoftClaim: React.FC = () => {
           totalSteps={2}
           instruction={
             guideStep === 1
-              ? 'Check where to pick up the food and who to call, then tap "Next".'
+              ? 'Check where to pick up the food and who to call, then tap "Next" above.'
               : 'Read the food safety checks below, then tap "I Arrived at Pickup".'
           }
           onBack={guideStep > 1 ? () => prevGuideStep(3) : undefined}

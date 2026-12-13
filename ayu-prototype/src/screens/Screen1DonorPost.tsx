@@ -41,6 +41,7 @@ import { StepProgress } from '../components/StepProgress';
 import { useAyuStore } from '../context/AyuStore';
 import {
   type AllergenTag,
+  CATEGORY_VARIETIES,
   type DonorCapturePreset,
   type FoodCategory,
   type HalalStatus,
@@ -142,14 +143,17 @@ export const Screen1DonorPost: React.FC = () => {
   const capturedSpeechRef = useRef<string>('');
 
   const [step, setStep] = useState<number>(1);
+  const [highestStepReached, setHighestStepReached] = useState<number>(1);
   const [prevShortened, setPrevShortened] = useState<number>(draft.shortenedMinutes);
   if (draft.shortenedMinutes !== prevShortened) {
     setPrevShortened(draft.shortenedMinutes);
     if (draft.shortenedMinutes > 0 && draft.freshnessGenerated && state.donorTab === 'post') {
       setStep(4);
+      setHighestStepReached(4);
     }
   }
   const [isCameraOpen, setIsCameraOpen] = useState(false);
+  const [isCameraReady, setIsCameraReady] = useState(false);
   const [isGeneratingDescription, setIsGeneratingDescription] = useState(false);
   const [stepWarning, setStepWarning] = useState<string | null>(null);
   const [isRecordingVoice, setIsRecordingVoice] = useState(false);
@@ -166,6 +170,7 @@ export const Screen1DonorPost: React.FC = () => {
       streamRef.current = null;
     }
     setIsCameraOpen(false);
+    setIsCameraReady(false);
   };
 
   useEffect(() => {
@@ -202,6 +207,7 @@ export const Screen1DonorPost: React.FC = () => {
   const goToStep = (nextStep: number) => {
     setStepWarning(null);
     setStep(nextStep);
+    setHighestStepReached((prev) => Math.max(prev, nextStep));
     window.requestAnimationFrame(scrollViewportToTop);
   };
 
@@ -328,6 +334,7 @@ export const Screen1DonorPost: React.FC = () => {
           audio: false,
         });
         streamRef.current = stream;
+        setIsCameraReady(false);
         setIsCameraOpen(true);
         return;
       } catch {
@@ -339,7 +346,7 @@ export const Screen1DonorPost: React.FC = () => {
 
   const handleCaptureFromCamera = () => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video || video.readyState < 2 || video.videoWidth === 0) return;
 
     const canvas = document.createElement('canvas');
     canvas.width = video.videoWidth || 640;
@@ -535,10 +542,21 @@ export const Screen1DonorPost: React.FC = () => {
 
   const donorListings = state.listings.filter((l) => l.isPrimaryDonor);
 
+  const handleClearPhoto = () => {
+    setPendingInferredPhoto(null);
+    updateDonorDraft({
+      photoCaptured: false,
+      photoDataUrl: null,
+      photoLabel: null,
+      activePresetId: null,
+    });
+  };
+
   const handlePublish = () => {
     const ok = publishDonorListing();
     if (ok) {
       setStep(1);
+      setHighestStepReached(1);
       setExpandedQrId(null);
       window.requestAnimationFrame(scrollViewportToTop);
     }
@@ -1227,22 +1245,48 @@ export const Screen1DonorPost: React.FC = () => {
   // =========================================================================
   // TAB 1: HEADSPACE-STYLE 4-STEP GUIDED DONOR POST WIZARD
   // =========================================================================
-  const maxReachable = draft.freshnessGenerated ? 4 : draft.photoCaptured || draft.voiceTranscript ? 2 : 1;
+  const maxReachable = Math.max(
+    highestStepReached,
+    draft.photoCaptured || draft.voiceTranscript ? 2 : 1
+  );
+
+  const hasRealPhoto = Boolean(draft.photoDataUrl);
 
   const donorWizardInstructions: Record<number, { instruction: string; hint?: string }> = {
     1: {
-      instruction: 'Take a photo of the food (or record a voice note), then tap "Next".',
-      hint: 'No camera? Tap one of the quick sample buttons below.',
+      instruction: hasRealPhoto
+        ? 'Photo saved! Tap "Next: Food Details" below.'
+        : 'Take a photo (or record a voice note), then tap "Next: Food Details" below.',
+      hint: hasRealPhoto ? undefined : 'No camera? Tap one of the quick sample buttons below.',
     },
     2: {
-      instruction: 'Check the trays, storage, and cooking time below, then tap "Next".',
+      instruction:
+        'Check the food type, dish name, trays, and time below, then tap "Next: Safety Check".',
     },
     3: {
-      instruction: 'Choose Halal status and food allergies below, then tap "Next".',
+      instruction: 'Choose Halal status and food allergies below, then tap "Next: Pickup Time".',
     },
     4: {
       instruction: 'Check the safe pickup time below, then tap "Post Food".',
     },
+  };
+
+  const foodCategories: { id: FoodCategory; label: string }[] = [
+    { id: 'cooked_rice_curry', label: t.catRiceCurry },
+    { id: 'dairy_sambol', label: t.catDairySambol },
+    { id: 'dry_bakery', label: t.catDryBakery },
+  ];
+
+  const handleCategoryChange = (catId: FoodCategory) => {
+    const defaultVariety = CATEGORY_VARIETIES[catId][0];
+    const nextStorage: StorageType =
+      catId === 'cooked_rice_curry' ? 'hot' : catId === 'dry_bakery' ? 'ambient' : draft.storage;
+    updateDonorDraft({
+      category: catId,
+      variety: defaultVariety?.label ?? draft.variety,
+      title: defaultVariety?.titlePrefix ?? draft.title,
+      storage: nextStorage,
+    });
   };
 
   return (
@@ -1254,7 +1298,6 @@ export const Screen1DonorPost: React.FC = () => {
           totalSteps={4}
           instruction={donorWizardInstructions[step]?.instruction ?? ''}
           hint={donorWizardInstructions[step]?.hint}
-          onBack={step > 1 ? () => goToStep(step - 1) : undefined}
           onShowAll={toggleGuideMode}
         />
       )}
@@ -1304,6 +1347,7 @@ export const Screen1DonorPost: React.FC = () => {
                   autoPlay
                   playsInline
                   muted
+                  onLoadedData={() => setIsCameraReady(true)}
                   className="w-full h-52 object-cover"
                 />
                 <div className="p-3 bg-hs-teal flex items-center justify-between gap-2">
@@ -1318,10 +1362,11 @@ export const Screen1DonorPost: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleCaptureFromCamera}
-                    className="min-h-[42px] px-5 rounded-full bg-hs-yellow text-hs-teal text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+                    disabled={!isCameraReady}
+                    className="min-h-[42px] px-5 rounded-full bg-hs-yellow disabled:opacity-50 text-hs-teal text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Camera className="w-4 h-4" />
-                    Snap Photo
+                    {isCameraReady ? 'Snap Photo' : 'Starting camera...'}
                   </button>
                 </div>
               </div>
@@ -1344,12 +1389,31 @@ export const Screen1DonorPost: React.FC = () => {
                         alt="Captured surplus food tray"
                         className="absolute inset-0 w-full h-full object-cover"
                       />
-                      <div className="relative z-10 mt-auto w-full flex items-center justify-between gap-2 bg-hs-teal/85 backdrop-blur-xs text-white px-3.5 py-2 rounded-full text-xs font-bold">
+                      <div className="relative z-10 mt-auto w-full flex items-center justify-between gap-2 bg-hs-teal/90 backdrop-blur-xs text-white px-3.5 py-2 rounded-full text-xs font-bold">
                         <span className="truncate flex items-center gap-1.5">
-                          <CheckCircle2 className="w-4 h-4 text-hs-yellow" />
+                          <CheckCircle2 className="w-4 h-4 text-hs-yellow shrink-0" />
                           {t.s1PhotoReady}
                         </span>
-                        <span className="shrink-0 underline">{t.s1ChangePhoto}</span>
+                        <div className="flex items-center gap-2.5 shrink-0">
+                          <span className="underline">{t.s1ChangePhoto}</span>
+                          <span
+                            role="button"
+                            tabIndex={0}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleClearPhoto();
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.stopPropagation();
+                                handleClearPhoto();
+                              }
+                            }}
+                            className="underline text-hs-yellow"
+                          >
+                            Remove
+                          </span>
+                        </div>
                       </div>
                     </>
                   ) : draft.photoCaptured ? (
@@ -1413,7 +1477,8 @@ export const Screen1DonorPost: React.FC = () => {
               </div>
             )}
 
-            {/* 1-Tap Quick Demo Samples (Great for testing without a camera) */}
+            {/* 1-Tap Quick Demo Samples (Hidden once a real photo is taken so users don't overwrite it) */}
+            {!hasRealPhoto && (
             <div className="space-y-2 pt-1">
               <p className="text-[11px] font-extrabold text-hs-muted uppercase tracking-wider">
                 {t.s1SampleLabel}
@@ -1438,6 +1503,7 @@ export const Screen1DonorPost: React.FC = () => {
                 })}
               </div>
             </div>
+            )}
           </section>
 
           {/* AI Breathing Loader or Warning */}
@@ -1494,6 +1560,45 @@ export const Screen1DonorPost: React.FC = () => {
               {t.s1DetailsSub}
             </p>
           </div>
+
+          {/* Food Type & Dish Name (Always editable so camera guess can be fixed) */}
+          <section className="hs-card p-4 space-y-3">
+            <div className="space-y-2">
+              <span className="block text-xs font-extrabold text-hs-teal">{t.s1FoodType}</span>
+              <div className="grid grid-cols-3 gap-1.5">
+                {foodCategories.map((cat) => {
+                  const active = draft.category === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => handleCategoryChange(cat.id)}
+                      className={`min-h-[40px] px-2 py-1.5 rounded-2xl text-[11px] font-extrabold transition active:scale-95 cursor-pointer ${
+                        active
+                          ? 'bg-hs-teal text-white shadow-xs'
+                          : 'bg-hs-cream-light text-hs-teal hover:bg-hs-cream'
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="donor-title" className="block text-xs font-extrabold text-hs-teal">
+                Dish name
+              </label>
+              <input
+                id="donor-title"
+                type="text"
+                value={draft.title}
+                onChange={(e) => updateDonorDraft({ title: e.target.value })}
+                className="w-full min-h-[42px] rounded-2xl bg-hs-cream-light focus:bg-white border-2 border-transparent focus:border-hs-teal/30 focus:outline-none px-3.5 text-xs font-bold text-hs-teal transition"
+              />
+            </div>
+          </section>
 
           {/* AI Auto-Filled Description */}
           <section className="hs-card p-4 space-y-2.5">

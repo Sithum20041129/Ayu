@@ -12,6 +12,7 @@ interface StepGuideCardProps {
   nextLabel?: string;
   nextDisabled?: boolean;
   onShowAll?: () => void;
+  sticky?: boolean;
 }
 
 export const StepGuideCard: React.FC<StepGuideCardProps> = ({
@@ -25,10 +26,13 @@ export const StepGuideCard: React.FC<StepGuideCardProps> = ({
   nextLabel = 'Next',
   nextDisabled = false,
   onShowAll,
+  sticky = true,
 }) => {
   return (
     <section
-      className="rounded-3xl bg-hs-teal text-white p-4 shadow-sm space-y-2.5 animate-hs-in"
+      className={`${
+        sticky ? 'sticky top-1.5 z-20' : ''
+      } rounded-3xl bg-hs-teal text-white p-4 shadow-md space-y-2.5 animate-hs-in`}
       aria-label="Step-by-step guide"
     >
       <div className="flex items-center justify-between gap-2">

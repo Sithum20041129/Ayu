@@ -215,6 +215,7 @@ interface AyuContextValue {
     trayPhotoCaptured: boolean;
     conditionSealed: boolean;
     conditionTempOk: boolean;
+    conditionTempLabel?: 'warm' | 'chilled' | 'ambient';
     method: 'qr' | 'pin';
   }) => void;
   submitKitchenReply: (replyText: string, optionalNote?: string) => {
@@ -534,10 +535,11 @@ export const AyuProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     trayPhotoCaptured: boolean;
     conditionSealed: boolean;
     conditionTempOk: boolean;
+    conditionTempLabel?: 'warm' | 'chilled' | 'ambient';
     method: 'qr' | 'pin';
   }) => {
     setState((prev) => {
-      const targetId = prev.activeClaimId || prev.donorPublishedId || prev.listings[0]?.id;
+      const targetId = prev.activeClaimId || prev.donorPublishedId;
       const target = prev.listings.find((l) => l.id === targetId);
       if (!target) return prev;
 
@@ -588,6 +590,7 @@ export const AyuProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 trayPhotoCaptured: params.trayPhotoCaptured,
                 conditionSealed: params.conditionSealed,
                 conditionTempOk: params.conditionTempOk,
+                conditionTempLabel: params.conditionTempLabel,
                 handoffMethod: params.method,
                 handoffSyncedOffline: savedOffline,
               }

@@ -79,6 +79,7 @@ export interface DonationListing {
   trayPhotoCaptured?: boolean;
   conditionSealed?: boolean;
   conditionTempOk?: boolean;
+  conditionTempLabel?: 'warm' | 'chilled' | 'ambient';
   handoffMethod?: 'qr' | 'pin';
   handoffSyncedOffline?: boolean;
   confirmedMeals?: number;

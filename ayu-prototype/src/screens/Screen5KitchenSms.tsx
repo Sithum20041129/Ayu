@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
   CameraOff,
@@ -39,6 +39,32 @@ export const Screen5KitchenSms: React.FC = () => {
     (m) => m.tag === 'CONFIRMED DISPATCH' || m.tag === 'REROUTED'
   );
 
+  useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  const toggleVoiceNote = (msgId: string, text: string) => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    if (playingVoiceId === msgId) {
+      setPlayingVoiceId(null);
+      return;
+    }
+    setPlayingVoiceId(msgId);
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = state.lang === 'si' ? 'si-LK' : state.lang === 'ta' ? 'ta-IN' : 'en-US';
+      utterance.onend = () => setPlayingVoiceId(null);
+      utterance.onerror = () => setPlayingVoiceId(null);
+      window.speechSynthesis.speak(utterance);
+    }
+  };
+
   // Derive active hub dynamically so stress re-routes update header & card automatically
   const activeListing =
     state.listings.find((l) => l.id === state.handoffCompletedId) ||
@@ -46,6 +72,14 @@ export const Screen5KitchenSms: React.FC = () => {
     state.listings.find((l) => l.id === state.kitchenConfirmedId) ||
     state.listings.find((l) => l.status === 'picked_up' || l.status === 'delivered') ||
     state.listings.find((l) => l.id === state.donorPublishedId);
+
+  const expectedMeals = activeListing?.estimatedMeals ?? 22;
+  const canConfirmReceipt = Boolean(
+    hasDispatch ||
+      isConfirmed ||
+      activeListing?.status === 'picked_up' ||
+      activeListing?.status === 'delivered'
+  );
 
   const activeRemainingMinutes = activeListing
     ? calculateFreshnessWindow({
@@ -223,17 +257,24 @@ export const Screen5KitchenSms: React.FC = () => {
         <div className="px-3.5 pt-2.5 shrink-0">
           <StepGuideCard
             roleLabel="Kitchen"
+            sticky={false}
             step={isConfirmed ? 2 : guideStep}
             totalSteps={2}
             instruction={
               isConfirmed
                 ? 'Confirmed! Tap "Open Impact Summary" below to see verified meals.'
+                : !canConfirmReceipt
+                ? 'No rider pickup dispatched yet. Have the Volunteer confirm pickup first.'
                 : guideStep === 1
                 ? 'Read the food arrival text below (or tap Play to listen), then tap "Next".'
-                : 'Tap "Quick Reply: YES 22" below (or type YES and the meal count) to confirm.'
+                : `Tap "Quick Reply: YES ${expectedMeals}" below (or type YES and the meal count) to confirm.`
             }
             onBack={!isConfirmed && guideStep > 1 ? () => prevGuideStep(5) : undefined}
-            onNext={!isConfirmed && guideStep < 2 ? () => nextGuideStep(5, 2) : undefined}
+            onNext={
+              !isConfirmed && canConfirmReceipt && guideStep < 2
+                ? () => nextGuideStep(5, 2)
+                : undefined
+            }
             onShowAll={toggleGuideMode}
           />
         </div>
@@ -274,7 +315,7 @@ export const Screen5KitchenSms: React.FC = () => {
                 {msg.hasVoiceNote && (
                   <button
                     type="button"
-                    onClick={() => setPlayingVoiceId((cur) => (cur === msg.id ? null : msg.id))}
+                    onClick={() => toggleVoiceNote(msg.id, msg.text)}
                     className="w-full min-h-[44px] px-3 py-2 rounded-2xl bg-hs-cream-light hover:bg-hs-cream flex items-center gap-2.5 text-left transition cursor-pointer"
                   >
                     <span className="w-8 h-8 rounded-full bg-hs-coral text-white flex items-center justify-center shrink-0">
@@ -326,58 +367,76 @@ export const Screen5KitchenSms: React.FC = () => {
       {/* Friendly Interactive Reply Composer */}
       {(!isGuided || guideStep === 2 || isConfirmed) && (
       <div className="bg-white rounded-t-3xl px-3.5 pt-3 pb-3.5 shadow-[0_-4px_20px_-6px_rgba(23,76,79,0.08)] space-y-2.5 shrink-0">
-        {feedback && (
-          <p
-            className={`text-xs font-bold px-3.5 py-2 rounded-2xl ${
-              feedback.ok
-                ? 'bg-hs-green-soft text-hs-teal'
-                : 'bg-hs-peach-soft text-danger'
-            }`}
-          >
-            {feedback.text}
-          </p>
+        {!canConfirmReceipt ? (
+          <div className="space-y-2.5 py-1 text-center">
+            <p className="text-xs font-bold text-hs-muted">
+              Waiting for a rider to confirm pickup before replying YES.
+            </p>
+            <button
+              type="button"
+              onClick={() => setScreen(2)}
+              className="w-full min-h-[46px] rounded-full bg-hs-teal hover:bg-hs-teal-dark text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer"
+            >
+              Open Volunteer Nearby Feed
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        ) : (
+          <>
+            {feedback && (
+              <p
+                className={`text-xs font-bold px-3.5 py-2 rounded-2xl ${
+                  feedback.ok
+                    ? 'bg-hs-green-soft text-hs-teal'
+                    : 'bg-hs-peach-soft text-danger'
+                }`}
+              >
+                {feedback.text}
+              </p>
+            )}
+
+            {/* Quick-Reply Chip */}
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => handleSend(`YES ${expectedMeals}`)}
+                className="min-h-[38px] px-4 py-1.5 rounded-full bg-hs-coral hover:bg-hs-coral-dark text-white text-xs font-extrabold shadow-xs transition active:scale-95 cursor-pointer"
+              >
+                Quick Reply: YES {expectedMeals}
+              </button>
+              <span className="text-[11px] font-bold text-hs-muted">{t.s5MissionUpdates}</span>
+            </div>
+
+            <input
+              type="text"
+              value={optionalNote}
+              onChange={(e) => setOptionalNote(e.target.value)}
+              placeholder={t.s5NotePlaceholder}
+              className="w-full min-h-[40px] px-3.5 rounded-2xl bg-hs-cream-light text-xs font-medium text-hs-charcoal focus:outline-none focus:ring-2 focus:ring-hs-teal/25"
+            />
+
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={replyText}
+                onChange={(e) => setReplyText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleSend();
+                }}
+                placeholder={`Type YES ${expectedMeals} to confirm...`}
+                className="flex-1 min-h-[48px] px-4 rounded-full bg-hs-cream-light text-xs font-bold text-hs-teal focus:outline-none focus:ring-2 focus:ring-hs-teal/30"
+              />
+              <button
+                type="button"
+                onClick={() => handleSend()}
+                className="min-w-[48px] min-h-[48px] rounded-full bg-hs-teal hover:bg-hs-teal-dark text-white flex items-center justify-center shadow-xs transition active:scale-95 cursor-pointer"
+                aria-label={t.s5SendBtn}
+              >
+                <Send className="w-4 h-4" />
+              </button>
+            </div>
+          </>
         )}
-
-        {/* Quick-Reply Chip */}
-        <div className="flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => handleSend('YES 22')}
-            className="min-h-[38px] px-4 py-1.5 rounded-full bg-hs-coral hover:bg-hs-coral-dark text-white text-xs font-extrabold shadow-xs transition active:scale-95 cursor-pointer"
-          >
-            {t.s5QuickReply}
-          </button>
-          <span className="text-[11px] font-bold text-hs-muted">{t.s5MissionUpdates}</span>
-        </div>
-
-        <input
-          type="text"
-          value={optionalNote}
-          onChange={(e) => setOptionalNote(e.target.value)}
-          placeholder={t.s5NotePlaceholder}
-          className="w-full min-h-[40px] px-3.5 rounded-2xl bg-hs-cream-light text-xs font-medium text-hs-charcoal focus:outline-none focus:ring-2 focus:ring-hs-teal/25"
-        />
-
-        <div className="flex items-center gap-2">
-          <input
-            type="text"
-            value={replyText}
-            onChange={(e) => setReplyText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') handleSend();
-            }}
-            placeholder={t.s5ReplyPlaceholder}
-            className="flex-1 min-h-[48px] px-4 rounded-full bg-hs-cream-light text-xs font-bold text-hs-teal focus:outline-none focus:ring-2 focus:ring-hs-teal/30"
-          />
-          <button
-            type="button"
-            onClick={() => handleSend()}
-            className="min-w-[48px] min-h-[48px] rounded-full bg-hs-teal hover:bg-hs-teal-dark text-white flex items-center justify-center shadow-xs transition active:scale-95 cursor-pointer"
-            aria-label={t.s5SendBtn}
-          >
-            <Send className="w-4 h-4" />
-          </button>
-        </div>
       </div>
       )}
     </div>
