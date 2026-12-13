@@ -140,9 +140,9 @@ export const PhoneFrame: React.FC<PhoneFrameProps> = ({ children }) => {
   const clockLabel = formatClockTime(getCorridorClockMinutes(state.clockOffsetMinutes), true);
 
   return (
-    <div className="w-full flex-1 flex items-start sm:items-center justify-center sm:py-6 sm:px-4">
-      {/* Friendly Consumer Mobile Frame (382x812 on Desktop, Edge-to-Edge on Mobile) */}
-      <div className="w-full min-h-[calc(100dvh-56px)] sm:min-h-0 sm:w-[382px] sm:h-[812px] bg-hs-cream-light sm:rounded-[40px] sm:border-[10px] sm:border-hs-teal sm:shadow-[0_24px_60px_-15px_rgba(23,76,79,0.28)] flex flex-col overflow-hidden relative">
+    <div className="w-full flex-1 min-h-0 flex items-stretch sm:items-center justify-center sm:py-6 sm:px-4">
+      {/* Friendly Consumer Mobile Frame (382x812 on Desktop, Pinned Edge-to-Edge Viewport on Mobile) */}
+      <div className="w-full h-full sm:w-[382px] sm:h-[812px] bg-hs-cream-light sm:rounded-[40px] sm:border-[10px] sm:border-hs-teal sm:shadow-[0_24px_60px_-15px_rgba(20,83,45,0.28)] flex flex-col overflow-hidden relative">
         {/* Desktop Mobile Status Bar */}
         <div className="hidden sm:flex items-center justify-between px-5 pt-2.5 pb-1.5 bg-hs-cream-light text-hs-teal text-[11px] font-extrabold select-none shrink-0">
           <span className="countdown">{clockLabel}</span>
@@ -190,14 +190,14 @@ export const PhoneFrame: React.FC<PhoneFrameProps> = ({ children }) => {
         <OfflineBanner />
 
         {/* Main Scrollable Screen Viewport */}
-        <main className="flex-1 overflow-y-auto phone-scroll bg-hs-cream-light">
+        <main className="flex-1 min-h-0 overflow-y-auto phone-scroll bg-hs-cream-light">
           {children}
         </main>
 
-        {/* Bottom Navigation — Donor (4 clear tabs) */}
+        {/* Bottom Navigation — Donor (4 clear tabs, always pinned to bottom) */}
         {showDonorNav && (
           <nav
-            className="bg-white/95 backdrop-blur-sm border-t border-hs-cream px-2.5 py-2 grid grid-cols-4 gap-1 shrink-0"
+            className="bg-white/95 backdrop-blur-sm border-t border-hs-cream px-2.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] grid grid-cols-4 gap-1 shrink-0 z-20"
             aria-label="Donor navigation"
           >
             {donorTabs.map((tab) => {
@@ -228,10 +228,10 @@ export const PhoneFrame: React.FC<PhoneFrameProps> = ({ children }) => {
           </nav>
         )}
 
-        {/* Bottom Navigation — Volunteer (4 clear tabs) */}
+        {/* Bottom Navigation — Volunteer (4 clear tabs, always pinned to bottom) */}
         {showVolunteerNav && (
           <nav
-            className="bg-white/95 backdrop-blur-sm border-t border-hs-cream px-2.5 py-2 grid grid-cols-4 gap-1 shrink-0"
+            className="bg-white/95 backdrop-blur-sm border-t border-hs-cream px-2.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] grid grid-cols-4 gap-1 shrink-0 z-20"
             aria-label="Volunteer navigation"
           >
             {volunteerTabs.map((tab) => (
@@ -257,10 +257,10 @@ export const PhoneFrame: React.FC<PhoneFrameProps> = ({ children }) => {
           </nav>
         )}
 
-        {/* Bottom Navigation — Partner Kitchen (2 clear tabs) */}
+        {/* Bottom Navigation — Partner Kitchen (2 clear tabs, always pinned to bottom) */}
         {showKitchenNav && (
           <nav
-            className="bg-white/95 backdrop-blur-sm border-t border-hs-cream px-4 py-2 grid grid-cols-2 gap-2 shrink-0"
+            className="bg-white/95 backdrop-blur-sm border-t border-hs-cream px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] grid grid-cols-2 gap-2 shrink-0 z-20"
             aria-label="Kitchen navigation"
           >
             {kitchenTabs.map((tab) => {

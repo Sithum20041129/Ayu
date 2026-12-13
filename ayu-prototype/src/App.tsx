@@ -35,7 +35,7 @@ const AyuShell: React.FC = () => {
   };
 
   return (
-    <div className="min-h-dvh flex flex-col bg-white">
+    <div className="h-dvh overflow-hidden sm:h-auto sm:min-h-dvh sm:overflow-visible flex flex-col bg-white">
       <EvaluatorBar />
       <PhoneFrame>{renderScreen()}</PhoneFrame>
     </div>
