@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { ImpactCelebrationIllustration, SafetyShieldIllustration } from '../components/Illustrations';
+import { StepGuideCard } from '../components/StepGuideCard';
 import { StepProgress } from '../components/StepProgress';
 import { useAyuStore } from '../context/AyuStore';
 import { I18N } from '../data/i18n';
@@ -37,7 +38,8 @@ import {
 type TempState = 'warm' | 'chilled' | 'ambient';
 
 export const Screen4TrustHandoff: React.FC = () => {
-  const { state, completeHandoff, syncOfflineQueueNow, setKitchenTab, setScreen } = useAyuStore();
+  const { state, completeHandoff, syncOfflineQueueNow, setKitchenTab, setScreen, toggleGuideMode } =
+    useAyuStore();
   const t = I18N[state.lang];
 
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -142,6 +144,20 @@ export const Screen4TrustHandoff: React.FC = () => {
 
     return (
       <div ref={containerRef} className="px-4 pt-2 pb-7 space-y-4 animate-hs-in">
+        {state.guideMode && (
+          <StepGuideCard
+            roleLabel="Volunteer"
+            step={1}
+            totalSteps={1}
+            instruction={
+              isDelivered
+                ? 'Delivery verified! Tap "View My Impact" below.'
+                : `Pickup confirmed! Tap "Open ${hubRoute.hub.contactName}'s Kitchen SMS" below to finish.`
+            }
+            onShowAll={toggleGuideMode}
+          />
+        )}
+
         {/* Header + Sync Pill */}
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-3 min-w-0">
@@ -360,8 +376,25 @@ export const Screen4TrustHandoff: React.FC = () => {
   // =========================================================================
   // PRE-HANDOFF 3-STEP HEADSPACE WIZARD
   // =========================================================================
+  const handoffGuideInstructions: Record<number, string> = {
+    1: 'Tap below to take a quick photo of the sealed food trays (or tap Skip).',
+    2: 'Confirm the boxes are sealed and pick the food temperature, then tap "Next".',
+    3: 'Show the QR code or enter the 4-digit PIN, then tap "Confirm Pickup".',
+  };
+
   return (
     <div ref={containerRef} className="px-4 pt-1 pb-7 space-y-5">
+      {state.guideMode && (
+        <StepGuideCard
+          roleLabel="Volunteer"
+          step={handoffStep}
+          totalSteps={3}
+          instruction={handoffGuideInstructions[handoffStep] ?? ''}
+          onBack={handoffStep > 1 ? () => goStep(handoffStep - 1) : undefined}
+          onShowAll={toggleGuideMode}
+        />
+      )}
+
       <StepProgress
         currentStep={handoffStep}
         totalSteps={3}

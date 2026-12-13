@@ -74,6 +74,8 @@ export interface PersistedAyuState {
   screen: ScreenId;
   donorTab: DonorTab;
   kitchenTab: KitchenTab;
+  guideMode: boolean;
+  guideStepByScreen: Record<ScreenId, number>;
   offlineMode: boolean;
   clockOffsetMinutes: number;
   listings: DonationListing[];
@@ -90,7 +92,17 @@ export interface PersistedAyuState {
   lastStressNotice: string | null;
 }
 
-const STORAGE_KEY = 'ayu_prototype_state_v10';
+const STORAGE_KEY = 'ayu_prototype_state_v11';
+
+const DEFAULT_GUIDE_STEPS: Record<ScreenId, number> = {
+  0: 1,
+  1: 1,
+  2: 1,
+  3: 1,
+  4: 1,
+  5: 1,
+  6: 1,
+};
 
 function createInitialDraft(): DonorDraft {
   const defaultInterval = getDynamicCookedTimeIntervals(0).find((i) => i.id === 'prev_90m')!;
@@ -143,6 +155,8 @@ function createInitialState(): PersistedAyuState {
     screen: 1,
     donorTab: 'home',
     kitchenTab: 'home',
+    guideMode: true,
+    guideStepByScreen: { ...DEFAULT_GUIDE_STEPS },
     offlineMode: false,
     clockOffsetMinutes: 0,
     listings: INITIAL_LISTINGS,
@@ -166,7 +180,14 @@ function loadState(): PersistedAyuState {
     if (!raw) return createInitialState();
     const parsed = JSON.parse(raw) as PersistedAyuState;
     if (!parsed || !Array.isArray(parsed.listings)) return createInitialState();
-    return parsed;
+    return {
+      ...createInitialState(),
+      ...parsed,
+      guideStepByScreen: {
+        ...DEFAULT_GUIDE_STEPS,
+        ...(parsed.guideStepByScreen || {}),
+      },
+    };
   } catch {
     return createInitialState();
   }
@@ -179,6 +200,10 @@ interface AyuContextValue {
   setScreen: (screen: ScreenId) => void;
   setDonorTab: (tab: DonorTab) => void;
   setKitchenTab: (tab: KitchenTab) => void;
+  toggleGuideMode: () => void;
+  setGuideStep: (screen: ScreenId, step: number) => void;
+  nextGuideStep: (screen: ScreenId, maxSteps: number) => void;
+  prevGuideStep: (screen: ScreenId) => void;
   updateDonorDraft: (patch: Partial<DonorDraft>) => void;
   shortenDonorDraftWindow: (minutes?: number) => void;
   publishDonorListing: () => boolean;
@@ -250,7 +275,52 @@ export const AyuProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setState((prev) => ({ ...prev, role: 'donor', screen: 1, donorTab }));
 
   const setKitchenTab = (kitchenTab: KitchenTab) =>
-    setState((prev) => ({ ...prev, role: 'kitchen', screen: 5, kitchenTab }));
+    setState((prev) => ({
+      ...prev,
+      role: 'kitchen',
+      screen: 5,
+      kitchenTab,
+      guideStepByScreen: {
+        ...prev.guideStepByScreen,
+        5: 1,
+      },
+    }));
+
+  const toggleGuideMode = () =>
+    setState((prev) => ({ ...prev, guideMode: !prev.guideMode }));
+
+  const setGuideStep = (screen: ScreenId, step: number) =>
+    setState((prev) => ({
+      ...prev,
+      guideStepByScreen: {
+        ...prev.guideStepByScreen,
+        [screen]: Math.max(1, step),
+      },
+    }));
+
+  const nextGuideStep = (screen: ScreenId, maxSteps: number) =>
+    setState((prev) => {
+      const current = prev.guideStepByScreen[screen] ?? 1;
+      return {
+        ...prev,
+        guideStepByScreen: {
+          ...prev.guideStepByScreen,
+          [screen]: Math.min(maxSteps, current + 1),
+        },
+      };
+    });
+
+  const prevGuideStep = (screen: ScreenId) =>
+    setState((prev) => {
+      const current = prev.guideStepByScreen[screen] ?? 1;
+      return {
+        ...prev,
+        guideStepByScreen: {
+          ...prev.guideStepByScreen,
+          [screen]: Math.max(1, current - 1),
+        },
+      };
+    });
 
   const setScreen = (screen: ScreenId) => {
     const inferredRole: EvaluatorRole =
@@ -374,6 +444,10 @@ export const AyuProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         listings: [newListing, ...prev.listings],
         donorPublishedId: newId,
         donorTab: 'track',
+        guideStepByScreen: {
+          ...prev.guideStepByScreen,
+          1: 1,
+        },
         donorDraft: {
           ...freshDraft,
           halalStatus: prev.donorDraft.halalStatus,
@@ -418,6 +492,10 @@ export const AyuProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         claimHoldSeconds: 600,
         role: 'volunteer',
         screen: 3,
+        guideStepByScreen: {
+          ...prev.guideStepByScreen,
+          3: 1,
+        },
         listings: prev.listings.map((l) =>
           l.id === listingId ? { ...l, status: 'claimed' } : l
         ),
@@ -441,7 +519,15 @@ export const AyuProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const proceedToHandoff = () => {
-    setState((prev) => ({ ...prev, role: 'volunteer', screen: 4 }));
+    setState((prev) => ({
+      ...prev,
+      role: 'volunteer',
+      screen: 4,
+      guideStepByScreen: {
+        ...prev.guideStepByScreen,
+        4: 1,
+      },
+    }));
   };
 
   const completeHandoff = (params: {
@@ -743,6 +829,10 @@ export const AyuProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setScreen,
       setDonorTab,
       setKitchenTab,
+      toggleGuideMode,
+      setGuideStep,
+      nextGuideStep,
+      prevGuideStep,
       updateDonorDraft,
       shortenDonorDraftWindow,
       publishDonorListing,

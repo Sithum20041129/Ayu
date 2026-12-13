@@ -1,12 +1,13 @@
 import React from 'react';
 import { ArrowRight, CameraOff, Check, Lock } from 'lucide-react';
 import { ImpactCelebrationIllustration } from '../components/Illustrations';
+import { StepGuideCard } from '../components/StepGuideCard';
 import { useAyuStore } from '../context/AyuStore';
 import { I18N } from '../data/i18n';
 import { calculateFreshnessWindow, selectActiveRecipientHub } from '../engine/aiRules';
 
 export const Screen6ImpactLedger: React.FC = () => {
-  const { state, toggleRestWeek, setKitchenTab } = useAyuStore();
+  const { state, toggleRestWeek, setKitchenTab, toggleGuideMode } = useAyuStore();
   const t = I18N[state.lang];
 
   const deliveredListing =
@@ -39,6 +40,20 @@ export const Screen6ImpactLedger: React.FC = () => {
 
   return (
     <div className="px-4 pt-1 pb-7 space-y-4 animate-hs-in">
+      {state.guideMode && (
+        <StepGuideCard
+          roleLabel="Summary"
+          step={1}
+          totalSteps={1}
+          instruction={
+            isVerified
+              ? 'All done! Here are the verified meals and kitchen thank-you note.'
+              : 'Waiting for the kitchen to reply "YES 22". Tap "Open Kitchen SMS" below.'
+          }
+          onShowAll={toggleGuideMode}
+        />
+      )}
+
       {/* Celebratory Header */}
       <div className="flex items-center gap-3">
         <ImpactCelebrationIllustration className="w-16 h-16 shrink-0 animate-hs-float" />

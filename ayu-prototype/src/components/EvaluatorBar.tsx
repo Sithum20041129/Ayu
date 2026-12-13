@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  Compass,
   RotateCcw,
   ShieldAlert,
   Store,
@@ -25,6 +26,7 @@ export const EvaluatorBar: React.FC = () => {
   const {
     state,
     setRole,
+    toggleGuideMode,
     toggleOfflineMode,
     triggerFlagUnsafeStress,
     triggerFastForwardClock,
@@ -47,8 +49,8 @@ export const EvaluatorBar: React.FC = () => {
 
   const journeySteps = [
     { label: 'Post', done: hasPosted },
-    { label: 'Claim', done: hasClaimed },
-    { label: 'Handoff', done: hasHandedOff },
+    { label: 'Pick Up', done: hasClaimed },
+    { label: 'Verify', done: hasHandedOff },
     { label: 'Confirm', done: hasConfirmed },
   ];
 
@@ -94,6 +96,19 @@ export const EvaluatorBar: React.FC = () => {
                 +{state.clockOffsetMinutes}m
               </span>
             )}
+            <button
+              type="button"
+              onClick={toggleGuideMode}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition active:scale-95 cursor-pointer ${
+                state.guideMode
+                  ? 'bg-hs-yellow text-hs-teal shadow-xs'
+                  : 'bg-white/10 hover:bg-white/20 text-white'
+              }`}
+              title="Turn step-by-step instructions on or off"
+            >
+              <Compass className="w-3.5 h-3.5" />
+              <span>{state.guideMode ? 'Guide: ON' : 'Guide: OFF'}</span>
+            </button>
             <button
               type="button"
               onClick={resetDemo}

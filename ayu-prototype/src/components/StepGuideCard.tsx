@@ -1,0 +1,106 @@
+import React from 'react';
+import { ArrowLeft, ArrowRight, Eye } from 'lucide-react';
+
+interface StepGuideCardProps {
+  roleLabel: string;
+  step: number;
+  totalSteps: number;
+  instruction: string;
+  hint?: string;
+  onBack?: () => void;
+  onNext?: () => void;
+  nextLabel?: string;
+  nextDisabled?: boolean;
+  onShowAll?: () => void;
+}
+
+export const StepGuideCard: React.FC<StepGuideCardProps> = ({
+  roleLabel,
+  step,
+  totalSteps,
+  instruction,
+  hint,
+  onBack,
+  onNext,
+  nextLabel = 'Next',
+  nextDisabled = false,
+  onShowAll,
+}) => {
+  return (
+    <section
+      className="rounded-3xl bg-hs-teal text-white p-4 shadow-sm space-y-2.5 animate-hs-in"
+      aria-label="Step-by-step guide"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-hs-yellow text-hs-teal text-[10px] font-extrabold uppercase tracking-wide">
+          {roleLabel}
+          {totalSteps > 1 ? ` · Step ${step} of ${totalSteps}` : ''}
+        </span>
+
+        {onShowAll && (
+          <button
+            type="button"
+            onClick={onShowAll}
+            className="inline-flex items-center gap-1 text-[11px] font-bold text-hs-yellow hover:text-white transition cursor-pointer"
+          >
+            <Eye className="w-3 h-3" />
+            Show full screen
+          </button>
+        )}
+      </div>
+
+      {totalSteps > 1 && (
+        <div className="flex items-center gap-1.5" aria-hidden="true">
+          {Array.from({ length: totalSteps }, (_, idx) => {
+            const num = idx + 1;
+            return (
+              <span
+                key={num}
+                className={`h-1.5 flex-1 rounded-full transition-colors ${
+                  num <= step ? 'bg-hs-yellow' : 'bg-white/20'
+                }`}
+              />
+            );
+          })}
+        </div>
+      )}
+
+      <p className="text-sm font-extrabold leading-snug text-white">{instruction}</p>
+
+      {hint && <p className="text-xs font-medium text-white/80 leading-snug">{hint}</p>}
+
+      {(onBack || onNext) && (
+        <div className="flex items-center justify-between gap-2 pt-0.5">
+          {onBack ? (
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition active:scale-95 cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              Back
+            </button>
+          ) : (
+            <span />
+          )}
+
+          {onNext && (
+            <button
+              type="button"
+              onClick={onNext}
+              disabled={nextDisabled}
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-extrabold transition active:scale-95 ${
+                nextDisabled
+                  ? 'bg-white/15 text-white/45 cursor-not-allowed'
+                  : 'bg-hs-yellow hover:bg-hs-yellow-soft text-hs-teal cursor-pointer'
+              }`}
+            >
+              {nextLabel}
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      )}
+    </section>
+  );
+};

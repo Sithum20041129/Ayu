@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { ScooterHeroIllustration } from '../components/Illustrations';
+import { StepGuideCard } from '../components/StepGuideCard';
 import { useAyuStore } from '../context/AyuStore';
 import { I18N } from '../data/i18n';
 import {
@@ -19,7 +20,14 @@ import {
 } from '../engine/aiRules';
 
 export const Screen2WindowFeed: React.FC = () => {
-  const { state, softClaimListing, releaseSoftClaim, setKitchenTab, setScreen } = useAyuStore();
+  const {
+    state,
+    softClaimListing,
+    releaseSoftClaim,
+    setKitchenTab,
+    setScreen,
+    toggleGuideMode,
+  } = useAyuStore();
   const t = I18N[state.lang];
 
   const [showFilters, setShowFilters] = useState(false);
@@ -45,8 +53,26 @@ export const Screen2WindowFeed: React.FC = () => {
     Math.round((state.mission.currentMeals / state.mission.targetMeals) * 100)
   );
 
+  const isGuided = state.guideMode;
+
   return (
     <div className="px-4 pt-1 pb-7 space-y-4 animate-hs-in">
+      {isGuided && (
+        <StepGuideCard
+          roleLabel="Volunteer"
+          step={1}
+          totalSteps={1}
+          instruction={
+            activeClaim
+              ? 'You already hold a pickup. Tap "Continue to Pickup Details" below.'
+              : inTransitRescue
+              ? 'Food is on your scooter. Tap "Open Kitchen SMS" below.'
+              : 'Pick one food post below and tap "Hold for 10 mins".'
+          }
+          onShowAll={toggleGuideMode}
+        />
+      )}
+
       {/* Friendly Greeting Header + Filter Pill */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-3 min-w-0">
@@ -61,6 +87,7 @@ export const Screen2WindowFeed: React.FC = () => {
           </div>
         </div>
 
+        {!isGuided && (
         <button
           type="button"
           onClick={() => setShowFilters((v) => !v)}
@@ -77,9 +104,11 @@ export const Screen2WindowFeed: React.FC = () => {
             <span className="w-2.5 h-2.5 rounded-full bg-hs-coral absolute top-2 right-2 ring-2 ring-white" />
           )}
         </button>
+        )}
       </div>
 
       {/* M-2 Neighbourhood Mission Warm Banner */}
+      {!isGuided && (
       <section className="rounded-3xl p-4 bg-hs-yellow-soft space-y-2">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-extrabold text-hs-teal">
@@ -96,6 +125,7 @@ export const Screen2WindowFeed: React.FC = () => {
           />
         </div>
       </section>
+      )}
 
       {/* Collapsible Filter & AI-2 Safety Disclosure Drawer */}
       {showFilters && (

@@ -36,6 +36,7 @@ import {
   SafetyShieldIllustration,
   SunClockIllustration,
 } from '../components/Illustrations';
+import { StepGuideCard } from '../components/StepGuideCard';
 import { StepProgress } from '../components/StepProgress';
 import { useAyuStore } from '../context/AyuStore';
 import {
@@ -123,7 +124,9 @@ export const Screen1DonorPost: React.FC = () => {
     cancelDonorListing,
     setDonorTab,
     setKitchenTab,
+    setRole,
     setScreen,
+    toggleGuideMode,
   } = useAyuStore();
 
   const t = I18N[state.lang];
@@ -555,8 +558,20 @@ export const Screen1DonorPost: React.FC = () => {
         .filter((l) => l.status === 'delivered')
         .reduce((sum, l) => sum + (l.confirmedMeals ?? l.estimatedMeals), 0);
 
+    const isGuided = state.guideMode;
+
     return (
       <div ref={containerRef} className="px-4 pt-1 pb-7 space-y-4 animate-hs-in">
+        {isGuided && (
+          <StepGuideCard
+            roleLabel="Donor"
+            step={1}
+            totalSteps={1}
+            instruction="Tap 'Post Extra Food' below to share food in 4 easy steps."
+            onShowAll={toggleGuideMode}
+          />
+        )}
+
         {/* Warm Welcome Hero */}
         <section className="rounded-3xl p-5 bg-hs-yellow-soft flex items-center gap-3.5">
           <FoodTrayIllustration className="w-20 h-20 shrink-0 animate-hs-float" />
@@ -599,6 +614,8 @@ export const Screen1DonorPost: React.FC = () => {
         </section>
 
         {/* AI-3 Gentle Surplus Forecast (Simulated AI with honest limit) */}
+        {!isGuided && (
+        <>
         <section className="rounded-3xl p-4 bg-hs-lavender space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-hs-teal">
@@ -663,6 +680,8 @@ export const Screen1DonorPost: React.FC = () => {
             {t.navReceipts}
           </button>
         </section>
+        </>
+        )}
       </div>
     );
   }
@@ -673,6 +692,29 @@ export const Screen1DonorPost: React.FC = () => {
   if (state.donorTab === 'track') {
     return (
       <div ref={containerRef} className="px-4 pt-2 pb-7 space-y-4 animate-hs-in">
+        {state.guideMode && (
+          <StepGuideCard
+            roleLabel="Donor"
+            step={1}
+            totalSteps={1}
+            instruction={
+              donorListings.length === 0
+                ? 'No food posted yet. Tap "Post Food" below to start.'
+                : 'Your food is live! Tap "Switch to Volunteer" below to pick it up as a rider.'
+            }
+            nextLabel={donorListings.length > 0 ? 'Switch to Volunteer' : 'Post Food'}
+            onNext={() => {
+              if (donorListings.length > 0) {
+                setRole('volunteer');
+                setScreen(2);
+              } else {
+                setStep(1);
+                setDonorTab('post');
+              }
+            }}
+            onShowAll={toggleGuideMode}
+          />
+        )}
         <div className="flex items-center justify-between gap-2">
           <div>
             <h1 className="text-xl font-extrabold text-hs-teal leading-tight">
@@ -1073,6 +1115,15 @@ export const Screen1DonorPost: React.FC = () => {
 
     return (
       <div ref={containerRef} className="px-4 pt-2 pb-7 space-y-5 animate-hs-in">
+        {state.guideMode && (
+          <StepGuideCard
+            roleLabel="Donor"
+            step={1}
+            totalSteps={1}
+            instruction="Read thank-you messages from partner kitchens here."
+            onShowAll={toggleGuideMode}
+          />
+        )}
         <div className="flex items-start justify-between gap-2">
           <div>
             <h1 className="text-xl font-extrabold text-hs-teal leading-tight">
@@ -1178,8 +1229,36 @@ export const Screen1DonorPost: React.FC = () => {
   // =========================================================================
   const maxReachable = draft.freshnessGenerated ? 4 : draft.photoCaptured || draft.voiceTranscript ? 2 : 1;
 
+  const donorWizardInstructions: Record<number, { instruction: string; hint?: string }> = {
+    1: {
+      instruction: 'Take a photo of the food (or record a voice note), then tap "Next".',
+      hint: 'No camera? Tap one of the quick sample buttons below.',
+    },
+    2: {
+      instruction: 'Check the trays, storage, and cooking time below, then tap "Next".',
+    },
+    3: {
+      instruction: 'Choose Halal status and food allergies below, then tap "Next".',
+    },
+    4: {
+      instruction: 'Check the safe pickup time below, then tap "Post Food".',
+    },
+  };
+
   return (
     <div ref={containerRef} className="px-4 pt-1 pb-7 space-y-5">
+      {state.guideMode && (
+        <StepGuideCard
+          roleLabel="Donor"
+          step={step}
+          totalSteps={4}
+          instruction={donorWizardInstructions[step]?.instruction ?? ''}
+          hint={donorWizardInstructions[step]?.hint}
+          onBack={step > 1 ? () => goToStep(step - 1) : undefined}
+          onShowAll={toggleGuideMode}
+        />
+      )}
+
       {/* Hidden native photo/camera file input */}
       <input
         ref={photoInputRef}

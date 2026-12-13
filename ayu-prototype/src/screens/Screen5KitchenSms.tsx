@@ -12,12 +12,21 @@ import {
   Volume2,
 } from 'lucide-react';
 import { SunClockIllustration } from '../components/Illustrations';
+import { StepGuideCard } from '../components/StepGuideCard';
 import { useAyuStore } from '../context/AyuStore';
 import { I18N } from '../data/i18n';
 import { calculateFreshnessWindow, selectActiveRecipientHub } from '../engine/aiRules';
 
 export const Screen5KitchenSms: React.FC = () => {
-  const { state, submitKitchenReply, setScreen, setKitchenTab } = useAyuStore();
+  const {
+    state,
+    submitKitchenReply,
+    setScreen,
+    setKitchenTab,
+    toggleGuideMode,
+    nextGuideStep,
+    prevGuideStep,
+  } = useAyuStore();
   const t = I18N[state.lang];
 
   const [replyText, setReplyText] = useState('');
@@ -54,9 +63,26 @@ export const Screen5KitchenSms: React.FC = () => {
   // =========================================================================
   // KITCHEN HOME VIEW (Friendly "No App Needed" Overview)
   // =========================================================================
+  const isGuided = state.guideMode;
+  const guideStep = Math.min(2, Math.max(1, state.guideStepByScreen[5] ?? 1));
+
   if (state.kitchenTab === 'home') {
     return (
       <div className="px-4 pt-1 pb-7 space-y-4 animate-hs-in">
+        {isGuided && (
+          <StepGuideCard
+            roleLabel="Kitchen"
+            step={1}
+            totalSteps={1}
+            instruction={
+              isConfirmed
+                ? 'Meals are already verified! Open SMS messages to check details.'
+                : 'Tap "Open SMS Messages" below to confirm the food delivery.'
+            }
+            onShowAll={toggleGuideMode}
+          />
+        )}
+
         {/* Warm Welcome Hero */}
         <section className="rounded-3xl p-5 bg-hs-green-soft flex items-center gap-3.5">
           <SunClockIllustration className="w-20 h-20 shrink-0 animate-hs-float" />
@@ -69,6 +95,7 @@ export const Screen5KitchenSms: React.FC = () => {
         </section>
 
         {/* 4:00 PM AI-3 Forecast Card */}
+        {!isGuided && (
         <section className="rounded-3xl p-4 bg-hs-lavender space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-hs-teal">
@@ -87,6 +114,7 @@ export const Screen5KitchenSms: React.FC = () => {
             {t.kHomeForecastLimit}
           </p>
         </section>
+        )}
 
         {/* Live Dispatch / Confirmation Action Card */}
         <section className="hs-card p-5 space-y-3.5">
@@ -135,6 +163,7 @@ export const Screen5KitchenSms: React.FC = () => {
         </section>
 
         {/* Dignity & Privacy Guarantee */}
+        {!isGuided && (
         <section className="rounded-3xl p-4 bg-white shadow-xs flex items-start gap-3">
           <div className="w-9 h-9 rounded-full bg-hs-green-soft text-hs-teal flex items-center justify-center shrink-0">
             <CameraOff className="w-4 h-4" />
@@ -146,6 +175,7 @@ export const Screen5KitchenSms: React.FC = () => {
             </p>
           </div>
         </section>
+        )}
       </div>
     );
   }
@@ -188,6 +218,26 @@ export const Screen5KitchenSms: React.FC = () => {
         <MessageSquare className="w-3.5 h-3.5 text-hs-coral shrink-0" />
         <span>{t.s5NoAppNote}</span>
       </div>
+
+      {isGuided && (
+        <div className="px-3.5 pt-2.5 shrink-0">
+          <StepGuideCard
+            roleLabel="Kitchen"
+            step={isConfirmed ? 2 : guideStep}
+            totalSteps={2}
+            instruction={
+              isConfirmed
+                ? 'Confirmed! Tap "Open Impact Summary" below to see verified meals.'
+                : guideStep === 1
+                ? 'Read the food arrival text below (or tap Play to listen), then tap "Next".'
+                : 'Tap "Quick Reply: YES 22" below (or type YES and the meal count) to confirm.'
+            }
+            onBack={!isConfirmed && guideStep > 1 ? () => prevGuideStep(5) : undefined}
+            onNext={!isConfirmed && guideStep < 2 ? () => nextGuideStep(5, 2) : undefined}
+            onShowAll={toggleGuideMode}
+          />
+        </div>
+      )}
 
       {/* Chat Messages */}
       <div className="flex-1 px-3.5 py-3 space-y-3 overflow-y-auto phone-scroll">
@@ -274,6 +324,7 @@ export const Screen5KitchenSms: React.FC = () => {
       </div>
 
       {/* Friendly Interactive Reply Composer */}
+      {(!isGuided || guideStep === 2 || isConfirmed) && (
       <div className="bg-white rounded-t-3xl px-3.5 pt-3 pb-3.5 shadow-[0_-4px_20px_-6px_rgba(23,76,79,0.08)] space-y-2.5 shrink-0">
         {feedback && (
           <p
@@ -328,6 +379,7 @@ export const Screen5KitchenSms: React.FC = () => {
           </button>
         </div>
       </div>
+      )}
     </div>
   );
 };

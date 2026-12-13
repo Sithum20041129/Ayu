@@ -10,12 +10,13 @@ import {
   Truck,
 } from 'lucide-react';
 import { ScooterHeroIllustration } from '../components/Illustrations';
+import { StepGuideCard } from '../components/StepGuideCard';
 import { useAyuStore } from '../context/AyuStore';
 import { I18N } from '../data/i18n';
 import { formatSecondsToMMSS, rankCorridorListings } from '../engine/aiRules';
 
 export const Screen0VolunteerHome: React.FC = () => {
-  const { state, setScreen, setKitchenTab } = useAyuStore();
+  const { state, setScreen, setKitchenTab, toggleGuideMode } = useAyuStore();
   const t = I18N[state.lang];
 
   const { ranked } = rankCorridorListings(state.listings, state.clockOffsetMinutes);
@@ -30,8 +31,26 @@ export const Screen0VolunteerHome: React.FC = () => {
     Math.round((state.mission.currentMeals / state.mission.targetMeals) * 100)
   );
 
+  const isGuided = state.guideMode;
+
   return (
     <div className="px-4 pt-1 pb-7 space-y-4 animate-hs-in">
+      {isGuided && (
+        <StepGuideCard
+          roleLabel="Volunteer"
+          step={1}
+          totalSteps={1}
+          instruction={
+            activeClaim
+              ? 'You have a pickup on hold. Tap "Continue to Pickup Details" below.'
+              : inTransitRescue
+              ? 'Food is on your scooter. Tap "Open Kitchen SMS" below to finish.'
+              : 'Tap "Find Nearby Food" below to pick up extra food near you.'
+          }
+          onShowAll={toggleGuideMode}
+        />
+      )}
+
       {/* Warm Greeting Hero */}
       <section className="rounded-3xl p-5 bg-hs-lavender flex items-center gap-3.5">
         <ScooterHeroIllustration className="w-20 h-20 shrink-0 animate-hs-float" />
@@ -101,6 +120,7 @@ export const Screen0VolunteerHome: React.FC = () => {
       )}
 
       {/* Primary Action Card: Find Rescues Near Me */}
+      {(!isGuided || (!activeClaim && !inTransitRescue)) && (
       <section className="hs-card p-5 space-y-3.5">
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-hs-lavender text-hs-lavender-dark">
@@ -124,8 +144,11 @@ export const Screen0VolunteerHome: React.FC = () => {
           {t.vHomeBrowseBtn}
         </button>
       </section>
+      )}
 
       {/* M-2 Neighbourhood Mission Card */}
+      {!isGuided && (
+      <>
       <section className="rounded-3xl p-4 bg-hs-yellow-soft space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-extrabold text-hs-teal flex items-center gap-1.5">
@@ -181,6 +204,8 @@ export const Screen0VolunteerHome: React.FC = () => {
           <p className="text-[11px] font-semibold text-hs-muted">{t.vHomeColdBagUnlocked}</p>
         </button>
       </div>
+      </>
+      )}
     </div>
   );
 };
