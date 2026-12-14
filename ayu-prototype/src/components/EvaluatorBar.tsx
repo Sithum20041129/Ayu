@@ -55,7 +55,7 @@ export const EvaluatorBar: React.FC = () => {
   ];
 
   return (
-    <header className="w-full bg-hs-teal text-white shadow-sm z-30">
+    <header className="w-full bg-black text-white shadow-sm z-30">
       <div className="max-w-5xl mx-auto px-3.5 py-2.5">
         {/* Top Row: Brand + Live Journey Progress + Reset */}
         <div className="flex items-center justify-between gap-2">
@@ -150,13 +150,13 @@ export const EvaluatorBar: React.FC = () => {
                   onClick={() => setRole(btn.id)}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition active:scale-95 cursor-pointer ${
                     active
-                      ? 'bg-hs-coral text-white shadow-xs'
+                      ? 'bg-white text-black shadow-xs'
                       : 'bg-white/10 text-white/85 hover:bg-white/20'
                   }`}
                 >
                   {btn.icon}
                   <span>{btn.label}</span>
-                  <span className={`text-[10px] ${active ? 'text-white/90' : 'text-white/60'}`}>
+                  <span className={`text-[10px] ${active ? 'text-black/60' : 'text-white/60'}`}>
                     ({btn.sub})
                   </span>
                 </button>
@@ -187,7 +187,7 @@ export const EvaluatorBar: React.FC = () => {
             <button
               type="button"
               onClick={triggerFlagUnsafeStress}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-hs-coral/25 hover:bg-hs-coral/40 text-hs-peach border border-hs-coral/40 transition active:scale-95 cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-[11px] font-bold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition active:scale-95 cursor-pointer"
             >
               <AlertTriangle className="w-3 h-3 text-hs-yellow" />
               Shorten -30m

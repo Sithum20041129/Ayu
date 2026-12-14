@@ -142,11 +142,11 @@ export const PhoneFrame: React.FC<PhoneFrameProps> = ({ children }) => {
   return (
     <div className="w-full flex-1 min-h-0 flex items-stretch sm:items-center justify-center sm:py-6 sm:px-4">
       {/* Friendly Consumer Mobile Frame (382x812 on Desktop, Pinned Edge-to-Edge Viewport on Mobile) */}
-      <div className="w-full h-full sm:w-[382px] sm:h-[812px] bg-hs-cream-light sm:rounded-[40px] sm:border-[10px] sm:border-hs-teal sm:shadow-[0_24px_60px_-15px_rgba(20,83,45,0.28)] flex flex-col overflow-hidden relative">
+      <div className="w-full h-full sm:w-[382px] sm:h-[812px] bg-hs-cream-light sm:rounded-[40px] sm:border-[10px] sm:border-black sm:shadow-[0_24px_60px_-15px_rgba(0,0,0,0.32)] flex flex-col overflow-hidden relative">
         {/* Desktop Mobile Status Bar */}
         <div className="hidden sm:flex items-center justify-between px-5 pt-2.5 pb-1.5 bg-hs-cream-light text-hs-teal text-[11px] font-extrabold select-none shrink-0">
           <span className="countdown">{clockLabel}</span>
-          <div className="w-20 h-4 bg-hs-teal/90 rounded-full" aria-hidden="true" />
+          <div className="w-20 h-4 bg-black rounded-full" aria-hidden="true" />
           <div className="flex items-center gap-1.5">
             {state.offlineMode ? (
               <WifiOff className="w-3.5 h-3.5 text-hs-coral" />

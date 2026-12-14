@@ -1,71 +1,72 @@
 @import "tailwindcss";
 
 @theme {
-  /* AYU Fresh Green & Light Green Core Palette */
-  --color-hs-yellow: #8CE08A;        /* Fresh Spring Light Green highlight */
-  --color-hs-yellow-soft: #DCFCE7;   /* Soft Mint highlight surface */
-  --color-hs-coral: #1F8A4C;         /* Primary Vibrant Leaf Green CTA & accent */
-  --color-hs-coral-dark: #166A39;    /* Deep Leaf Green hover */
-  --color-hs-coral-soft: #E6F7EC;    /* Light Mint accent tint */
-  --color-hs-peach: #9AE6B4;         /* Pastel Light Green secondary border/tint */
-  --color-hs-peach-soft: #ECFDF3;    /* Ultra-soft Mint card surface */
-  --color-hs-cream: #E8F5EC;         /* Soft Sage pill/input surface */
+  /* AYU Uber-Inspired Clean Monochrome + Disciplined Green Accent */
+  --color-hs-yellow: #06C167;        /* Uber Green highlight for active simulator/status pills */
+  --color-hs-yellow-soft: #F3F3F3;   /* Clean Light Gray surface (active nav & subtle containers) */
+  --color-hs-coral: #000000;         /* Primary Uber Black CTA & active icon anchor */
+  --color-hs-coral-dark: #262626;    /* Soft Black hover */
+  --color-hs-coral-soft: #F6F6F6;    /* Neutral Gray soft surface */
+  --color-hs-peach: #D4D4D8;         /* Neutral Zinc border/tint */
+  --color-hs-peach-soft: #F6F6F6;    /* Clean Light Gray surface */
+  --color-hs-cream: #F6F6F6;         /* Uber #F6F6F6 input/pill surface */
   --color-hs-cream-light: #FFFFFF;   /* Crisp White app page background */
-  --color-hs-teal: #14532D;          /* Deep Forest Green anchor (9.2:1 on white) */
-  --color-hs-teal-dark: #0D3B1E;     /* Deeper Forest Green hover */
-  --color-hs-teal-soft: #DCFCE7;     /* Light Green soft surface */
-  --color-hs-green: #86EFAC;         /* Crisp Light Green accent */
-  --color-hs-green-soft: #E8F8EE;    /* Soft Mint surface */
-  --color-hs-lavender: #E3F6EA;      /* Harmonized Mint-Sage secondary surface */
-  --color-hs-lavender-dark: #166534; /* Forest Green secondary text */
-  --color-hs-charcoal: #1E2E24;      /* Forest-tinted Charcoal body text */
-  --color-hs-muted: #4B6355;         /* Calm Muted Sage secondary text */
+  --color-hs-teal: #000000;          /* Pure Black headings & primary icons */
+  --color-hs-teal-dark: #1F1F1F;     /* Soft Black hover */
+  --color-hs-teal-soft: #EEEEEE;     /* Uber #EEEEEE subtle surface */
+  --color-hs-green: #06C167;         /* Uber Green accent (safety & verified states) */
+  --color-hs-green-soft: #EBF9F1;    /* Ultra-subtle Green tint for verified badges */
+  --color-hs-lavender: #F6F6F6;      /* Clean Neutral secondary surface */
+  --color-hs-lavender-dark: #262626; /* Dark Gray secondary text */
+  --color-hs-charcoal: #141414;      /* Near-black body text */
+  --color-hs-muted: #545454;         /* Uber #545454 secondary text */
 
-  /* Semantic Aliases (high-contrast outdoor green palette) */
-  --color-safe: #14532D;
-  --color-safe-soft: #E8F8EE;
-  --color-warn: #166534;
-  --color-warn-soft: #DCFCE7;
-  --color-danger: #B91C1C;
-  --color-danger-soft: #FEF2F2;
+  /* Semantic Aliases */
+  --color-safe: #05944F;
+  --color-safe-soft: #EBF9F1;
+  --color-warn: #B45309;
+  --color-warn-soft: #FFF8EB;
+  --color-danger: #E11900;
+  --color-danger-soft: #FFF0EE;
   --color-surface: #FFFFFF;
-  --color-ink: #14532D;
-  --color-ink-body: #1E2E24;
-  --color-ink-muted: #4B6355;
-  --color-offline: #14532D;
+  --color-ink: #000000;
+  --color-ink-body: #141414;
+  --color-ink-muted: #545454;
+  --color-offline: #000000;
 
-  --font-display: "Nunito", "Noto Sans Sinhala", "Noto Sans Tamil", system-ui, sans-serif;
-  --font-body: "Nunito Sans", "Noto Sans Sinhala", "Noto Sans Tamil", system-ui, sans-serif;
+  --font-display: "Inter", "Noto Sans Sinhala", "Noto Sans Tamil", system-ui, -apple-system, sans-serif;
+  --font-body: "Inter", "Noto Sans Sinhala", "Noto Sans Tamil", system-ui, -apple-system, sans-serif;
 }
 
 body {
   font-family: var(--font-body);
   background-color: #FFFFFF;
-  color: #1E2E24;
+  color: #141414;
   -webkit-font-smoothing: antialiased;
 }
 
 h1, h2, h3, h4, .font-display {
   font-family: var(--font-display);
+  letter-spacing: -0.02em;
 }
 
 .countdown {
   font-variant-numeric: tabular-nums;
 }
 
-/* Soft, crisp cards on white background */
+/* Crisp, flat Uber-style cards with hairline borders */
 .hs-card {
   background-color: #FFFFFF;
-  border-radius: 1.5rem;
-  border: 1px solid rgba(20, 83, 45, 0.1);
-  box-shadow: 0 6px 24px -6px rgba(20, 83, 45, 0.08), 0 2px 6px -1px rgba(20, 83, 45, 0.04);
+  border-radius: 1rem;
+  border: 1px solid #E5E7EB;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
 .hs-card-sm {
   background-color: #FFFFFF;
-  border-radius: 1.25rem;
-  border: 1px solid rgba(20, 83, 45, 0.1);
-  box-shadow: 0 4px 16px -4px rgba(20, 83, 45, 0.07);
+  border-radius: 0.75rem;
+  border: 1px solid #E5E7EB;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
 }
 
 /* Custom subtle scrollbar inside phone frame */
