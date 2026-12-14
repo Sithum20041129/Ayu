@@ -1,30 +1,29 @@
 import React, { useState } from 'react';
 import {
   ArrowRight,
+  Check,
+  ChevronDown,
+  ChevronUp,
   Flame,
-  Hourglass,
+  ShieldCheck,
   SlidersHorizontal,
   Snowflake,
   Sparkles,
   Truck,
+  Utensils,
   X,
 } from 'lucide-react';
 import { ScooterHeroIllustration } from '../components/Illustrations';
 import { StepGuideCard } from '../components/StepGuideCard';
 import { useAyuStore } from '../context/AyuStore';
 import { I18N } from '../data/i18n';
-import {
-  formatMinutesToClock,
-  formatSecondsToMMSS,
-  rankCorridorListings,
-} from '../engine/aiRules';
+import { formatMinutesToClock, rankCorridorListings } from '../engine/aiRules';
 
 export const Screen2WindowFeed: React.FC = () => {
   const {
     state,
     softClaimListing,
     releaseSoftClaim,
-    setKitchenTab,
     setScreen,
     toggleGuideMode,
   } = useAyuStore();
@@ -32,6 +31,7 @@ export const Screen2WindowFeed: React.FC = () => {
 
   const [showFilters, setShowFilters] = useState(false);
   const [coldBagOnly, setColdBagOnly] = useState(false);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const activeClaim = state.activeClaimId
     ? state.listings.find((l) => l.id === state.activeClaimId && l.status === 'claimed') ?? null
@@ -175,8 +175,8 @@ export const Screen2WindowFeed: React.FC = () => {
         <section className="rounded-3xl p-4 bg-hs-green-soft space-y-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-extrabold text-hs-teal flex items-center gap-1.5">
-              <Hourglass className="w-4 h-4 text-hs-coral shrink-0" />
-              Active hold · {formatSecondsToMMSS(state.claimHoldSeconds)}
+              <Truck className="w-4 h-4 text-hs-coral shrink-0" />
+              Active trip claimed
             </span>
             <span className="text-[11px] font-bold text-hs-teal/75 bg-white/80 px-2.5 py-0.5 rounded-full">
               1 rescue at a time
@@ -184,7 +184,7 @@ export const Screen2WindowFeed: React.FC = () => {
           </div>
           <p className="text-xs font-medium text-hs-charcoal leading-relaxed">
             <strong>{activeClaim.businessName}</strong> ({activeClaim.weightKg} kg) — finish or
-            release this hold before claiming another pack.
+            cancel this trip before claiming another pack.
           </p>
           <div className="flex items-center gap-2">
             <button
@@ -200,7 +200,7 @@ export const Screen2WindowFeed: React.FC = () => {
               onClick={releaseSoftClaim}
               className="min-h-[44px] px-4 rounded-full bg-white hover:bg-hs-cream text-hs-teal text-xs font-extrabold transition cursor-pointer"
             >
-              {t.s3ReleaseFree}
+              Cancel Trip
             </button>
           </div>
         </section>
@@ -223,10 +223,10 @@ export const Screen2WindowFeed: React.FC = () => {
           </p>
           <button
             type="button"
-            onClick={() => setKitchenTab('sms')}
+            onClick={() => setScreen(4)}
             className="w-full min-h-[44px] rounded-full bg-hs-teal hover:bg-hs-teal-dark text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer"
           >
-            Open Kitchen SMS Confirmation
+            View Active Delivery
             <ArrowRight className="w-4 h-4" />
           </button>
         </section>
@@ -284,6 +284,8 @@ export const Screen2WindowFeed: React.FC = () => {
                 ? 'bg-hs-coral'
                 : 'bg-danger';
 
+            const isExpanded = expandedId === listing.id;
+
             return (
               <article
                 key={listing.id}
@@ -291,73 +293,135 @@ export const Screen2WindowFeed: React.FC = () => {
                   isTopPick ? 'ring-2 ring-hs-yellow' : ''
                 }`}
               >
-                {/* Top Row: Countdown + Cold-Bag Badge */}
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span
-                        className={`text-2xl font-black font-display countdown leading-none ${countdownTone}`}
-                      >
-                        {formatMinutesToClock(freshness.remainingMinutes)} {t.s2WindowLeft}
-                      </span>
-                      {listing.isPrimaryDonor && (
-                        <span className="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-hs-yellow text-hs-teal">
-                          New
-                        </span>
-                      )}
-                    </div>
-                    <h3 className="text-sm font-extrabold text-hs-teal leading-snug">
-                      {listing.title} · <span className="countdown">{listing.weightKg} kg</span>
-                    </h3>
-                  </div>
-
-                  {listing.coldBagRecommended && (
-                    <span className="shrink-0 inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-hs-cream-light text-hs-teal">
-                      {listing.storage === 'hot' ? (
-                        <Flame className="w-3.5 h-3.5 text-hs-coral" />
-                      ) : (
-                        <Snowflake className="w-3.5 h-3.5 text-hs-teal" />
-                      )}
-                      {t.s2ColdBagBadge}
-                    </span>
-                  )}
-                </div>
-
-                {/* Smooth Freshness Bar */}
-                <div className="w-full h-2 rounded-full bg-hs-cream overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-[width] duration-300 ${barColor}`}
-                    style={{ width: `${freshness.percentRemaining}%` }}
-                  />
-                </div>
-
-                {/* Effort, Distance & Area (Location Privacy Before Claim) */}
-                <p className="text-xs font-semibold text-hs-muted countdown">
-                  {listing.area} · {listing.distanceKm.toFixed(1)} km · ~{roundTripMinutes}m trip ·
-                  ~Rs. {fuelEstimateLkr} fuel
-                </p>
-
-                {/* AI-2 Rationale Pill */}
-                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-hs-lavender-dark bg-hs-lavender px-3 py-1.5 rounded-full max-w-full">
-                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">{rationale}</span>
-                </div>
-
-                {/* Full-Width Friendly Soft-Claim Button */}
+                {/* Clickable Card Header with Dropdown Arrow */}
                 <button
                   type="button"
-                  onClick={() => softClaimListing(listing.id)}
-                  disabled={hasActiveRescue}
-                  className={`w-full min-h-[48px] rounded-full text-sm font-extrabold transition active:scale-[0.98] ${
-                    hasActiveRescue
-                      ? 'bg-hs-cream text-hs-muted cursor-not-allowed'
-                      : isTopPick
-                      ? 'bg-hs-coral hover:bg-hs-coral-dark text-white shadow-xs cursor-pointer'
-                      : 'bg-hs-teal hover:bg-hs-teal-dark text-white cursor-pointer'
-                  }`}
+                  onClick={() => setExpandedId((prev) => (prev === listing.id ? null : listing.id))}
+                  aria-expanded={isExpanded}
+                  className="w-full text-left space-y-3 cursor-pointer"
                 >
-                  {hasActiveRescue ? t.s2ActiveHoldBtn : t.s2ClaimBtn}
+                  {/* Top Row: Countdown + Cold-Bag Badge + Dropdown Arrow */}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span
+                          className={`text-2xl font-black font-display countdown leading-none ${countdownTone}`}
+                        >
+                          {formatMinutesToClock(freshness.remainingMinutes)} {t.s2WindowLeft}
+                        </span>
+                        {listing.isPrimaryDonor && (
+                          <span className="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-hs-yellow text-hs-teal">
+                            New
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="text-sm font-extrabold text-hs-teal leading-snug">
+                        {listing.title}
+                      </h3>
+                      <p className="text-xs font-bold text-hs-muted countdown">
+                        {listing.weightKg} kg
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {listing.coldBagRecommended && (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-hs-cream text-hs-teal">
+                          {listing.storage === 'hot' ? (
+                            <Flame className="w-3.5 h-3.5 text-hs-coral" />
+                          ) : (
+                            <Snowflake className="w-3.5 h-3.5 text-hs-teal" />
+                          )}
+                          {t.s2ColdBagBadge}
+                        </span>
+                      )}
+                      <span className="w-8 h-8 rounded-full bg-hs-cream text-hs-teal flex items-center justify-center">
+                        {isExpanded ? (
+                          <ChevronUp className="w-4 h-4" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4" />
+                        )}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Smooth Freshness Bar */}
+                  <div className="w-full h-2 rounded-full bg-hs-cream overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-[width] duration-300 ${barColor}`}
+                      style={{ width: `${freshness.percentRemaining}%` }}
+                    />
+                  </div>
+
+                  {/* Effort, Distance & Area (Location Privacy Before Claim) */}
+                  <p className="text-xs font-semibold text-hs-muted countdown">
+                    {listing.area} · {listing.distanceKm.toFixed(1)} km · ~{roundTripMinutes}m trip ·
+                    ~Rs. {fuelEstimateLkr} fuel
+                  </p>
+
+                  {/* AI-2 Rationale Pill */}
+                  <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-hs-lavender-dark bg-hs-lavender px-3 py-1.5 rounded-full max-w-full">
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{rationale}</span>
+                  </div>
                 </button>
+
+                {/* Expanded Extra Details + Claim Trip CTA */}
+                {isExpanded && (
+                  <div className="pt-3 border-t border-black/10 space-y-3 animate-hs-in">
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div className="p-2.5 rounded-xl bg-hs-cream">
+                        <p className="text-[10px] font-bold text-hs-muted uppercase">Portions</p>
+                        <p className="font-extrabold text-hs-teal mt-0.5 flex items-center gap-1">
+                          <Utensils className="w-3.5 h-3.5 text-hs-coral" />~{listing.estimatedMeals} meals
+                        </p>
+                      </div>
+                      <div className="p-2.5 rounded-xl bg-hs-cream">
+                        <p className="text-[10px] font-bold text-hs-muted uppercase">Dietary</p>
+                        <p className="font-extrabold text-hs-teal mt-0.5 flex items-center gap-1">
+                          <ShieldCheck className="w-3.5 h-3.5 text-safe" />
+                          {listing.halalCertified ? 'Halal Certified' : 'Non-Halal'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Donor Handling & Safety Summary */}
+                    <div className="p-3 rounded-xl bg-hs-cream space-y-1.5">
+                      <p className="text-[10px] font-extrabold text-hs-muted uppercase tracking-wider">
+                        Food Safety &amp; Handling
+                      </p>
+                      {[
+                        listing.handlingChecks.cookedWithinWindow,
+                        listing.handlingChecks.holdingTemp,
+                        listing.handlingChecks.dietaryAndAllergens,
+                        listing.handlingChecks.packaging,
+                      ].map((check) => (
+                        <div key={check} className="flex items-start gap-2 text-xs text-hs-charcoal">
+                          <Check className="w-3.5 h-3.5 text-safe shrink-0 mt-0.5" />
+                          <span className="leading-snug">{check}</span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <p className="text-[11px] font-medium text-hs-muted">
+                      Exact pickup door and donor contact unlock once you claim the trip.
+                    </p>
+
+                    <button
+                      type="button"
+                      onClick={() => softClaimListing(listing.id)}
+                      disabled={hasActiveRescue}
+                      className={`w-full min-h-[48px] rounded-full text-sm font-extrabold transition active:scale-[0.98] ${
+                        hasActiveRescue
+                          ? 'bg-hs-cream text-hs-muted cursor-not-allowed'
+                          : isTopPick
+                          ? 'bg-hs-coral hover:bg-hs-coral-dark text-white shadow-xs cursor-pointer'
+                          : 'bg-hs-teal hover:bg-hs-teal-dark text-white cursor-pointer'
+                      }`}
+                    >
+                      {hasActiveRescue ? t.s2ActiveHoldBtn : 'Claim Trip'}
+                    </button>
+                  </div>
+                )}
               </article>
             );
           })}

@@ -9,7 +9,6 @@ import {
   DoorOpen,
   Flame,
   Gift,
-  Hourglass,
   Navigation,
   Package,
   Phone,
@@ -23,7 +22,6 @@ import { I18N } from '../data/i18n';
 import {
   calculateFreshnessWindow,
   formatMinutesToClock,
-  formatSecondsToMMSS,
   selectActiveRecipientHub,
 } from '../engine/aiRules';
 
@@ -133,36 +131,22 @@ export const Screen3SoftClaim: React.FC = () => {
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-xl font-black text-hs-teal leading-tight">{t.s3BriefTitle}</h1>
-        <span
-          className={`inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1.5 rounded-full countdown ${badgeTone}`}
-        >
-          <Clock className="w-3.5 h-3.5" />
-          {formatMinutesToClock(freshness.remainingMinutes)} {t.s2WindowLeft}
-        </span>
-      </div>
-
-      {/* Warm Yellow Soft-Claim Hold Strip */}
-      <section className="rounded-3xl px-4 py-3 bg-hs-yellow-soft flex items-center justify-between gap-2">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-full bg-hs-yellow text-hs-teal flex items-center justify-center shrink-0">
-            <Hourglass className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-base font-black text-hs-teal countdown leading-tight">
-              Held {formatSecondsToMMSS(state.claimHoldSeconds)}
-            </p>
-            <p className="text-[11px] font-bold text-hs-muted truncate">{t.s3HoldTimerLabel}</p>
-          </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <span
+            className={`inline-flex items-center gap-1.5 text-xs font-extrabold px-3 py-1.5 rounded-full countdown ${badgeTone}`}
+          >
+            <Clock className="w-3.5 h-3.5" />
+            {formatMinutesToClock(freshness.remainingMinutes)} {t.s2WindowLeft}
+          </span>
+          <button
+            type="button"
+            onClick={releaseSoftClaim}
+            className="min-h-[32px] px-3 rounded-full bg-hs-cream hover:bg-black/10 text-hs-teal text-xs font-bold transition cursor-pointer"
+          >
+            Cancel
+          </button>
         </div>
-
-        <button
-          type="button"
-          onClick={releaseSoftClaim}
-          className="shrink-0 min-h-[42px] px-4 rounded-full bg-white hover:bg-hs-cream text-hs-teal text-xs font-extrabold shadow-xs transition active:scale-95 cursor-pointer"
-        >
-          {t.s3ReleaseFree}
-        </button>
-      </section>
+      </div>
 
       {/* Auto Re-route / Expiry Stress Alert */}
       {freshness.isExpired ? (
