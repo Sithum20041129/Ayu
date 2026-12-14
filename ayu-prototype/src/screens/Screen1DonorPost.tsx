@@ -26,7 +26,6 @@ import {
   Sparkles,
   Square,
   Sun,
-  Truck,
   UtensilsCrossed,
   X,
 } from 'lucide-react';
@@ -232,21 +231,21 @@ export const Screen1DonorPost: React.FC = () => {
   const bandStyles =
     freshness.band === 'safe'
       ? {
-          bg: 'bg-hs-green-soft',
-          accent: 'bg-hs-teal',
-          badgeBg: 'bg-hs-teal text-white',
-          text: 'text-hs-teal',
-          label: 'Safe window',
-        }
+        bg: 'bg-hs-green-soft',
+        accent: 'bg-hs-teal',
+        badgeBg: 'bg-hs-teal text-white',
+        text: 'text-hs-teal',
+        label: 'Safe window',
+      }
       : freshness.band === 'warn'
-      ? {
+        ? {
           bg: 'bg-hs-yellow-soft',
           accent: 'bg-hs-coral',
           badgeBg: 'bg-hs-coral text-white',
           text: 'text-warn',
           label: 'Urgent (<60m)',
         }
-      : {
+        : {
           bg: 'bg-hs-peach-soft',
           accent: 'bg-danger',
           badgeBg: 'bg-danger text-white',
@@ -279,9 +278,8 @@ export const Screen1DonorPost: React.FC = () => {
         inferred?.description ??
         (state.lang === 'si'
           ? `${draft.trayCount} තැටි — ${targetVariety} බත් සහ ව්‍යංජන, ${draft.heldWarmSince} සිට උණුසුම්ව පියන් වසා තබා ඇත.`
-          : `${draft.trayCount} covered trays of ${
-              targetStorage === 'hot' ? 'hot ' : ''
-            }${targetVariety} (${targetTitle}), held since ${draft.heldWarmSince}.`);
+          : `${draft.trayCount} covered trays of ${targetStorage === 'hot' ? 'hot ' : ''
+          }${targetVariety} (${targetTitle}), held since ${draft.heldWarmSince}.`);
 
       const voiceExtra = draft.voiceTranscript?.trim();
       const finalDescription =
@@ -523,28 +521,28 @@ export const Screen1DonorPost: React.FC = () => {
     icon: React.ReactNode;
     activeBg: string;
   }[] = [
-    {
-      id: 'hot',
-      name: t.storHot.replace(/\s*\([^)]*\)/, ''),
-      temp: '>60°C',
-      icon: <Flame className="w-5 h-5" />,
-      activeBg: 'bg-hs-coral text-white',
-    },
-    {
-      id: 'ambient',
-      name: t.storAmbient.replace(/\s*\([^)]*\)/, ''),
-      temp: '~29°C',
-      icon: <Sun className="w-5 h-5" />,
-      activeBg: 'bg-hs-yellow text-hs-teal',
-    },
-    {
-      id: 'chilled',
-      name: t.storChilled.replace(/\s*\([^)]*\)/, ''),
-      temp: '<5°C',
-      icon: <Snowflake className="w-5 h-5" />,
-      activeBg: 'bg-hs-teal text-white',
-    },
-  ];
+      {
+        id: 'hot',
+        name: t.storHot.replace(/\s*\([^)]*\)/, ''),
+        temp: '>60°C',
+        icon: <Flame className="w-5 h-5" />,
+        activeBg: 'bg-hs-coral text-white',
+      },
+      {
+        id: 'ambient',
+        name: t.storAmbient.replace(/\s*\([^)]*\)/, ''),
+        temp: '~29°C',
+        icon: <Sun className="w-5 h-5" />,
+        activeBg: 'bg-hs-yellow text-hs-teal',
+      },
+      {
+        id: 'chilled',
+        name: t.storChilled.replace(/\s*\([^)]*\)/, ''),
+        temp: '<5°C',
+        icon: <Snowflake className="w-5 h-5" />,
+        activeBg: 'bg-hs-teal text-white',
+      },
+    ];
 
   const cookedIntervals = getDynamicCookedTimeIntervals(state.clockOffsetMinutes);
   const activeCookedInterval =
@@ -805,51 +803,51 @@ export const Screen1DonorPost: React.FC = () => {
                 status === 'delivered'
                   ? 4
                   : status === 'picked_up'
-                  ? 3
-                  : status === 'claimed'
-                  ? 2
-                  : 1;
+                    ? 3
+                    : status === 'claimed'
+                      ? 2
+                      : 1;
 
               const statusConfig =
                 status === 'delivered'
                   ? {
-                      headerBg: 'bg-hs-green-soft',
-                      badge: 'bg-hs-teal text-white',
-                      badgeText: 'Delivered',
-                      headline: 'Meals arrived safely!',
-                      subline: `Confirmed by ${hubInfo.hub.contactName} (${hubInfo.hub.hubName}).`,
-                    }
+                    headerBg: 'bg-hs-green-soft',
+                    badge: 'bg-hs-teal text-white',
+                    badgeText: 'Delivered',
+                    headline: 'Meals arrived safely!',
+                    subline: `Confirmed by ${hubInfo.hub.contactName} (${hubInfo.hub.hubName}).`,
+                  }
                   : status === 'picked_up'
-                  ? {
+                    ? {
                       headerBg: 'bg-hs-lavender',
                       badge: 'bg-hs-teal text-white',
                       badgeText: 'On the Way',
                       headline: `${state.volunteer.name} is heading to ${hubInfo.hub.area}`,
                       subline: `Verified via ${listing.handoffMethod?.toUpperCase() ?? 'QR'}. Waiting for kitchen SMS.`,
                     }
-                  : status === 'claimed'
-                  ? {
-                      headerBg: 'bg-hs-yellow-soft',
-                      badge: 'bg-hs-coral text-white',
-                      badgeText: 'Rider Coming',
-                      headline: `${state.volunteer.name} is coming to pick up`,
-                      subline: `ETA ~8 mins to ${listing.pickupGate}. Keep trays sealed.`,
-                    }
-                  : status === 'expired'
-                  ? {
-                      headerBg: 'bg-hs-peach-soft',
-                      badge: 'bg-danger text-white',
-                      badgeText: 'Closed',
-                      headline: 'Freshness window reached 0m',
-                      subline: 'Auto-closed to keep recipients safe.',
-                    }
-                  : {
-                      headerBg: 'bg-hs-green-soft',
-                      badge: 'bg-hs-teal text-white',
-                      badgeText: 'Window Live',
-                      headline: 'Looking for a nearby rider',
-                      subline: 'Visible in Moratuwa–Nugegoda corridor. Usually picked up in 10–15m.',
-                    };
+                    : status === 'claimed'
+                      ? {
+                        headerBg: 'bg-hs-yellow-soft',
+                        badge: 'bg-hs-coral text-white',
+                        badgeText: 'Rider Coming',
+                        headline: `${state.volunteer.name} is coming to pick up`,
+                        subline: `ETA ~8 mins to ${listing.pickupGate}. Keep trays sealed.`,
+                      }
+                      : status === 'expired'
+                        ? {
+                          headerBg: 'bg-hs-peach-soft',
+                          badge: 'bg-danger text-white',
+                          badgeText: 'Closed',
+                          headline: 'Freshness window reached 0m',
+                          subline: 'Auto-closed to keep recipients safe.',
+                        }
+                        : {
+                          headerBg: 'bg-hs-green-soft',
+                          badge: 'bg-hs-teal text-white',
+                          badgeText: 'Window Live',
+                          headline: 'Looking for a nearby rider',
+                          subline: 'Visible in Moratuwa–Nugegoda corridor. Usually picked up in 10–15m.',
+                        };
 
               const timelineSteps = [
                 {
@@ -895,9 +893,8 @@ export const Screen1DonorPost: React.FC = () => {
                     type="button"
                     onClick={() => setExpandedPacketId(isExpanded ? null : listing.id)}
                     aria-expanded={isExpanded}
-                    className={`w-full p-4 text-left space-y-2.5 transition cursor-pointer ${
-                      isExpanded ? statusConfig.headerBg : 'bg-white hover:bg-hs-cream-light/50'
-                    }`}
+                    className={`w-full p-4 text-left space-y-2.5 transition cursor-pointer ${isExpanded ? statusConfig.headerBg : 'bg-white hover:bg-hs-cream-light/50'
+                      }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
@@ -945,13 +942,12 @@ export const Screen1DonorPost: React.FC = () => {
                     {status !== 'delivered' && (
                       <div className="w-full h-1.5 rounded-full bg-hs-cream overflow-hidden">
                         <div
-                          className={`h-full rounded-full transition-[width] duration-300 ${
-                            liveFreshness.band === 'safe'
+                          className={`h-full rounded-full transition-[width] duration-300 ${liveFreshness.band === 'safe'
                               ? 'bg-hs-teal'
                               : liveFreshness.band === 'warn'
-                              ? 'bg-hs-coral'
-                              : 'bg-danger'
-                          }`}
+                                ? 'bg-hs-coral'
+                                : 'bg-danger'
+                            }`}
                           style={{ width: `${liveFreshness.percentRemaining}%` }}
                         />
                       </div>
@@ -974,23 +970,21 @@ export const Screen1DonorPost: React.FC = () => {
                           return (
                             <div key={s.id} className="flex items-center gap-3">
                               <span
-                                className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-extrabold ${
-                                  done
+                                className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-extrabold ${done
                                     ? 'bg-hs-teal text-white'
                                     : 'bg-hs-cream text-hs-muted'
-                                }`}
+                                  }`}
                               >
                                 {done ? <Check className="w-3.5 h-3.5" /> : s.id}
                               </span>
                               <div className="min-w-0 flex-1 flex items-baseline justify-between gap-2">
                                 <span
-                                  className={`text-xs ${
-                                    current
+                                  className={`text-xs ${current
                                       ? 'font-extrabold text-hs-coral'
                                       : done
-                                      ? 'font-bold text-hs-teal'
-                                      : 'text-hs-muted'
-                                  }`}
+                                        ? 'font-bold text-hs-teal'
+                                        : 'text-hs-muted'
+                                    }`}
                                 >
                                   {s.label}
                                 </span>
@@ -1079,25 +1073,14 @@ export const Screen1DonorPost: React.FC = () => {
 
                       {/* Action Buttons */}
                       <div className="flex items-center gap-2 pt-1">
-                        {status === 'open' && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => setScreen(2)}
-                              className="flex-1 min-h-[46px] rounded-full bg-hs-teal hover:bg-hs-teal-dark text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer"
-                            >
-                              <Truck className="w-4 h-4" />
-                              Volunteer Feed
-                              <ArrowRight className="w-4 h-4" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => cancelDonorListing(listing.id)}
-                              className="min-h-[46px] px-4 rounded-full bg-hs-peach-soft hover:bg-hs-peach/40 text-danger text-xs font-extrabold transition cursor-pointer"
-                            >
-                              Cancel
-                            </button>
-                          </>
+                        {(status === 'open' || status === 'expired') && (
+                          <button
+                            type="button"
+                            onClick={() => cancelDonorListing(listing.id)}
+                            className="w-full min-h-[46px] px-4 rounded-full bg-hs-peach-soft hover:bg-hs-peach/40 text-danger text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer"
+                          >
+                            Delete Post
+                          </button>
                         )}
 
                         {status === 'claimed' && (
@@ -1215,9 +1198,8 @@ export const Screen1DonorPost: React.FC = () => {
               return (
                 <div
                   key={msg.id}
-                  className={`p-3.5 rounded-2xl text-xs space-y-1.5 ${
-                    fromKitchen ? 'bg-hs-green-soft' : 'bg-hs-cream-light'
-                  }`}
+                  className={`p-3.5 rounded-2xl text-xs space-y-1.5 ${fromKitchen ? 'bg-hs-green-soft' : 'bg-hs-cream-light'
+                    }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-extrabold text-hs-teal">
@@ -1238,15 +1220,6 @@ export const Screen1DonorPost: React.FC = () => {
             })}
           </div>
         </section>
-
-        <button
-          type="button"
-          onClick={() => setKitchenTab('sms')}
-          className="w-full min-h-[52px] rounded-full bg-hs-teal hover:bg-hs-teal-dark text-white text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm transition active:scale-[0.98] cursor-pointer"
-        >
-          {t.s1OpenKitchenSms}
-          <ArrowRight className="w-4 h-4" />
-        </button>
       </div>
     );
   }
@@ -1382,11 +1355,10 @@ export const Screen1DonorPost: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleOpenCamera}
-                  className={`w-full min-h-[138px] rounded-3xl transition-all relative overflow-hidden flex flex-col items-center justify-center p-4 text-center cursor-pointer active:scale-[0.99] ${
-                    draft.photoCaptured
+                  className={`w-full min-h-[138px] rounded-3xl transition-all relative overflow-hidden flex flex-col items-center justify-center p-4 text-center cursor-pointer active:scale-[0.99] ${draft.photoCaptured
                       ? 'bg-hs-green-soft border-2 border-hs-teal/25'
                       : 'bg-hs-cream-light border-2 border-dashed border-hs-peach hover:bg-hs-peach-soft/60'
-                  }`}
+                    }`}
                 >
                   {draft.photoDataUrl ? (
                     <>
@@ -1459,19 +1431,18 @@ export const Screen1DonorPost: React.FC = () => {
                       {isRecordingVoice
                         ? `${formatSecondsToMMSS(voiceElapsedSeconds)}`
                         : draft.voiceTranscript
-                        ? draft.voiceTranscript
-                        : t.s1VoiceHint}
+                          ? draft.voiceTranscript
+                          : t.s1VoiceHint}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={handleToggleVoiceRecord}
                     aria-label={isRecordingVoice ? 'Stop voice recording' : 'Record voice details'}
-                    className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 shadow-sm transition active:scale-95 cursor-pointer ${
-                      isRecordingVoice
+                    className={`w-12 h-12 rounded-full flex items-center justify-center shrink-0 shadow-sm transition active:scale-95 cursor-pointer ${isRecordingVoice
                         ? 'bg-danger text-white ring-4 ring-danger/25 animate-pulse'
                         : 'bg-hs-coral hover:bg-hs-coral-dark text-white'
-                    }`}
+                      }`}
                   >
                     {isRecordingVoice ? (
                       <Square className="w-4 h-4 fill-current" />
@@ -1485,30 +1456,29 @@ export const Screen1DonorPost: React.FC = () => {
 
             {/* 1-Tap Quick Demo Samples (Hidden once a real photo is taken so users don't overwrite it) */}
             {!hasRealPhoto && (
-            <div className="space-y-2 pt-1">
-              <p className="text-[11px] font-extrabold text-hs-muted uppercase tracking-wider">
-                {t.s1SampleLabel}
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {PRIMARY_DONOR_PRESETS.map((preset) => {
-                  const active = draft.activePresetId === preset.id;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => handleApplySamplePreset(preset)}
-                      className={`px-3 py-1.5 rounded-full text-xs font-bold transition active:scale-95 cursor-pointer ${
-                        active
-                          ? 'bg-hs-teal text-white shadow-xs'
-                          : 'bg-hs-cream hover:bg-hs-yellow-soft text-hs-teal'
-                      }`}
-                    >
-                      {preset.shortLabel}
-                    </button>
-                  );
-                })}
+              <div className="space-y-2 pt-1">
+                <p className="text-[11px] font-extrabold text-hs-muted uppercase tracking-wider">
+                  {t.s1SampleLabel}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {PRIMARY_DONOR_PRESETS.map((preset) => {
+                    const active = draft.activePresetId === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => handleApplySamplePreset(preset)}
+                        className={`px-3 py-1.5 rounded-full text-xs font-bold transition active:scale-95 cursor-pointer ${active
+                            ? 'bg-hs-teal text-white shadow-xs'
+                            : 'bg-hs-cream hover:bg-hs-yellow-soft text-hs-teal'
+                          }`}
+                      >
+                        {preset.shortLabel}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
             )}
           </section>
 
@@ -1579,11 +1549,10 @@ export const Screen1DonorPost: React.FC = () => {
                       key={cat.id}
                       type="button"
                       onClick={() => handleCategoryChange(cat.id)}
-                      className={`min-h-[40px] px-2 py-1.5 rounded-2xl text-[11px] font-extrabold transition active:scale-95 cursor-pointer ${
-                        active
+                      className={`min-h-[40px] px-2 py-1.5 rounded-2xl text-[11px] font-extrabold transition active:scale-95 cursor-pointer ${active
                           ? 'bg-hs-teal text-white shadow-xs'
                           : 'bg-hs-cream-light text-hs-teal hover:bg-hs-cream'
-                      }`}
+                        }`}
                     >
                       {cat.label}
                     </button>
@@ -1631,12 +1600,15 @@ export const Screen1DonorPost: React.FC = () => {
 
           {/* Friendly Trays Stepper */}
           <section className="hs-card p-4 flex items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-extrabold text-hs-muted uppercase tracking-wider">
+            <div className="space-y-0.5 min-w-0">
+              <p className="text-[11px] font-extrabold text-hs-muted uppercase tracking-wider">
                 {t.s1TraysLabel}
               </p>
-              <p className="text-base font-black text-hs-teal countdown mt-0.5">
-                ~{draft.weightKg} kg · ~{draft.estimatedMeals} meals
+              <p className="text-base font-black text-hs-teal countdown leading-tight">
+                ~{draft.weightKg} kg
+              </p>
+              <p className="text-xs font-bold text-hs-muted countdown leading-tight">
+                ~{draft.estimatedMeals} meals
               </p>
             </div>
             <div className="flex items-center gap-2.5">
@@ -1675,18 +1647,16 @@ export const Screen1DonorPost: React.FC = () => {
                     key={stor.id}
                     type="button"
                     onClick={() => updateDonorDraft({ storage: stor.id })}
-                    className={`min-h-[76px] p-2.5 rounded-2xl flex flex-col items-center justify-center gap-1 transition-all active:scale-95 cursor-pointer ${
-                      active
+                    className={`min-h-[76px] p-2.5 rounded-2xl flex flex-col items-center justify-center gap-1 transition-all active:scale-95 cursor-pointer ${active
                         ? `${stor.activeBg} shadow-sm`
                         : 'bg-hs-cream-light text-hs-teal hover:bg-hs-cream'
-                    }`}
+                      }`}
                   >
                     {stor.icon}
                     <span className="text-xs font-extrabold leading-tight">{stor.name}</span>
                     <span
-                      className={`text-[10px] font-bold countdown ${
-                        active ? 'opacity-90' : 'text-hs-muted'
-                      }`}
+                      className={`text-[10px] font-bold countdown ${active ? 'opacity-90' : 'text-hs-muted'
+                        }`}
                     >
                       {stor.temp}
                     </span>
@@ -1716,13 +1686,12 @@ export const Screen1DonorPost: React.FC = () => {
                         shortenedMinutes: 0,
                       })
                     }
-                    className={`min-h-[44px] px-3 py-2 rounded-2xl text-xs font-extrabold countdown transition-all active:scale-95 cursor-pointer ${
-                      active
+                    className={`min-h-[44px] px-3 py-2 rounded-2xl text-xs font-extrabold countdown transition-all active:scale-95 cursor-pointer ${active
                         ? timeOpt.isConservativeEdge
                           ? 'bg-hs-coral text-white shadow-xs'
                           : 'bg-hs-teal text-white shadow-xs'
                         : 'bg-hs-cream-light text-hs-teal hover:bg-hs-cream'
-                    }`}
+                      }`}
                   >
                     {timeOpt.label}
                   </button>
@@ -1782,20 +1751,18 @@ export const Screen1DonorPost: React.FC = () => {
                     role="radio"
                     aria-checked={active}
                     onClick={() => handleHalalSelect(opt.id)}
-                    className={`min-h-[46px] px-3 py-2 rounded-full text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                      active
+                    className={`min-h-[46px] px-3 py-2 rounded-full text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${active
                         ? 'bg-hs-teal text-white font-extrabold shadow-xs'
                         : 'text-hs-muted hover:text-hs-teal font-bold'
-                    }`}
+                      }`}
                   >
                     <span className="truncate">{opt.label}</span>
                     {opt.saved && (
                       <span
-                        className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${
-                          active
+                        className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${active
                             ? 'bg-hs-yellow text-hs-teal'
                             : 'bg-hs-cream text-hs-muted'
-                        }`}
+                          }`}
                       >
                         {t.s1SavedTag}
                       </span>
@@ -1832,13 +1799,12 @@ export const Screen1DonorPost: React.FC = () => {
                     type="button"
                     aria-pressed={active}
                     onClick={() => handleToggleAllergen(opt.id)}
-                    className={`min-h-[42px] px-3.5 py-2 rounded-full text-xs font-extrabold flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer ${
-                      active
+                    className={`min-h-[42px] px-3.5 py-2 rounded-full text-xs font-extrabold flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer ${active
                         ? isUnknown
                           ? 'bg-hs-yellow text-hs-teal shadow-xs'
                           : 'bg-hs-teal text-white shadow-xs'
                         : 'bg-hs-cream-light text-hs-teal hover:bg-hs-cream'
-                    }`}
+                      }`}
                   >
                     {active && <Check className="w-3.5 h-3.5 shrink-0" />}
                     <span>{opt.label}</span>
@@ -1893,23 +1859,10 @@ export const Screen1DonorPost: React.FC = () => {
               </span>
             </div>
 
-            <div className="flex items-baseline justify-between gap-2">
-              <div className={`text-3xl font-black font-display countdown ${bandStyles.text}`}>
-                {freshness.isExpired
-                  ? '0m left'
-                  : `${formatMinutesToClock(freshness.remainingMinutes)} safe`}
-              </div>
-              <span className="text-xs font-extrabold text-hs-teal/80 countdown bg-white/75 px-2.5 py-1 rounded-full">
-                {freshness.percentRemaining}% left
-              </span>
-            </div>
-
-            {/* Smooth Rounded Progress Bar */}
-            <div className="w-full h-3 rounded-full bg-white/80 overflow-hidden p-0.5">
-              <div
-                className={`h-full rounded-full transition-[width,background-color] duration-300 ${bandStyles.accent}`}
-                style={{ width: `${freshness.percentRemaining}%` }}
-              />
+            <div className={`text-3xl font-black font-display countdown ${bandStyles.text}`}>
+              {freshness.isExpired
+                ? '0m left'
+                : `${formatMinutesToClock(freshness.remainingMinutes)} safe`}
             </div>
 
             <p className="text-xs font-semibold text-hs-charcoal/85 leading-relaxed">

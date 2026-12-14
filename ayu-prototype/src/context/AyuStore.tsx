@@ -464,13 +464,17 @@ export const AyuProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setState((prev) => {
       const targetId = listingId ?? prev.donorPublishedId;
       if (!targetId) return prev;
+      const target = prev.listings.find((l) => l.id === targetId);
+      // Only allow deleting if no volunteer has claimed the packet yet
+      if (!target || (target.status !== 'open' && target.status !== 'expired')) {
+        return prev;
+      }
       const remainingListings = prev.listings.filter((l) => l.id !== targetId);
       const nextDonorListing = remainingListings.find((l) => l.isPrimaryDonor);
       return {
         ...prev,
         listings: remainingListings,
         donorPublishedId: nextDonorListing?.id ?? null,
-        activeClaimId: prev.activeClaimId === targetId ? null : prev.activeClaimId,
       };
     });
   };
