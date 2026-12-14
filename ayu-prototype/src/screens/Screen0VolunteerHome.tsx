@@ -37,15 +37,15 @@ export const Screen0VolunteerHome: React.FC = () => {
     <div className="px-4 pt-1 pb-7 space-y-4 animate-hs-in">
       {isGuided && (
         <StepGuideCard
-          roleLabel="Volunteer"
+          roleLabel={t.roleRider}
           step={1}
           totalSteps={1}
           instruction={
             activeClaim
-              ? 'You have a pickup on hold. Tap "Continue to Pickup Details" below.'
+              ? t.guideVolHomeClaim
               : inTransitRescue
-              ? 'Food is on your scooter. Tap "Open Kitchen SMS" below to finish.'
-              : 'Tap "Find Nearby Food" below to pick up extra food near you.'
+              ? t.guideVolHomeTransit
+              : t.guideVolHomeDefault
           }
           onShowAll={toggleGuideMode}
         />
@@ -120,7 +120,6 @@ export const Screen0VolunteerHome: React.FC = () => {
       )}
 
       {/* Primary Action Card: Find Rescues Near Me */}
-      {(!isGuided || (!activeClaim && !inTransitRescue)) && (
       <section className="hs-card p-5 space-y-3.5">
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1 text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-hs-lavender text-hs-lavender-dark">
@@ -144,11 +143,8 @@ export const Screen0VolunteerHome: React.FC = () => {
           {t.vHomeBrowseBtn}
         </button>
       </section>
-      )}
 
       {/* M-2 Neighbourhood Mission Card */}
-      {!isGuided && (
-      <>
       <section className="rounded-3xl p-4 bg-hs-yellow-soft space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-extrabold text-hs-teal flex items-center gap-1.5">
@@ -204,8 +200,6 @@ export const Screen0VolunteerHome: React.FC = () => {
           <p className="text-[11px] font-semibold text-hs-muted">{t.vHomeColdBagUnlocked}</p>
         </button>
       </div>
-      </>
-      )}
     </div>
   );
 };

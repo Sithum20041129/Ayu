@@ -24,8 +24,6 @@ export const Screen5KitchenSms: React.FC = () => {
     setScreen,
     setKitchenTab,
     toggleGuideMode,
-    nextGuideStep,
-    prevGuideStep,
   } = useAyuStore();
   const t = I18N[state.lang];
 
@@ -98,20 +96,17 @@ export const Screen5KitchenSms: React.FC = () => {
   // KITCHEN HOME VIEW (Friendly "No App Needed" Overview)
   // =========================================================================
   const isGuided = state.guideMode;
-  const guideStep = Math.min(2, Math.max(1, state.guideStepByScreen[5] ?? 1));
 
   if (state.kitchenTab === 'home') {
     return (
       <div className="px-4 pt-1 pb-7 space-y-4 animate-hs-in">
         {isGuided && (
           <StepGuideCard
-            roleLabel="Kitchen"
+            roleLabel={t.roleKitchen}
             step={1}
             totalSteps={1}
             instruction={
-              isConfirmed
-                ? 'Meals are already verified! Open SMS messages to check details.'
-                : 'Tap "Open SMS Messages" below to confirm the food delivery.'
+              isConfirmed ? t.guideKitchenHomeConfirmed : t.guideKitchenHomeDefault
             }
             onShowAll={toggleGuideMode}
           />
@@ -129,7 +124,6 @@ export const Screen5KitchenSms: React.FC = () => {
         </section>
 
         {/* 4:00 PM AI-3 Forecast Card */}
-        {!isGuided && (
         <section className="rounded-3xl p-4 bg-hs-lavender space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-hs-teal">
@@ -148,7 +142,6 @@ export const Screen5KitchenSms: React.FC = () => {
             {t.kHomeForecastLimit}
           </p>
         </section>
-        )}
 
         {/* Live Dispatch / Confirmation Action Card */}
         <section className="hs-card p-5 space-y-3.5">
@@ -197,7 +190,6 @@ export const Screen5KitchenSms: React.FC = () => {
         </section>
 
         {/* Dignity & Privacy Guarantee */}
-        {!isGuided && (
         <section className="rounded-3xl p-4 bg-white shadow-xs flex items-start gap-3">
           <div className="w-9 h-9 rounded-full bg-hs-green-soft text-hs-teal flex items-center justify-center shrink-0">
             <CameraOff className="w-4 h-4" />
@@ -209,7 +201,6 @@ export const Screen5KitchenSms: React.FC = () => {
             </p>
           </div>
         </section>
-        )}
       </div>
     );
   }
@@ -238,7 +229,7 @@ export const Screen5KitchenSms: React.FC = () => {
             </h1>
             <p className="text-[11px] text-hs-green truncate">
               {activeHub.hubName}
-              {isRerouted ? ' (Re-routed nearer)' : ''}
+              {isRerouted ? ` (${t.s5ReroutedNearer})` : ''}
             </p>
           </div>
         </div>
@@ -256,24 +247,16 @@ export const Screen5KitchenSms: React.FC = () => {
       {isGuided && (
         <div className="px-3.5 pt-2.5 shrink-0">
           <StepGuideCard
-            roleLabel="Kitchen"
+            roleLabel={t.roleKitchen}
             sticky={false}
-            step={isConfirmed ? 2 : guideStep}
-            totalSteps={2}
+            step={1}
+            totalSteps={1}
             instruction={
               isConfirmed
-                ? 'Confirmed! Tap "Open Impact Summary" below to see verified meals.'
+                ? t.guideKitchenSmsConfirmed
                 : !canConfirmReceipt
-                ? 'No rider pickup dispatched yet. Have the Volunteer confirm pickup first.'
-                : guideStep === 1
-                ? 'Read the food arrival text below (or tap Play to listen), then tap "Next".'
-                : `Tap "Quick Reply: YES ${expectedMeals}" below (or type YES and the meal count) to confirm.`
-            }
-            onBack={!isConfirmed && guideStep > 1 ? () => prevGuideStep(5) : undefined}
-            onNext={
-              !isConfirmed && canConfirmReceipt && guideStep < 2
-                ? () => nextGuideStep(5, 2)
-                : undefined
+                ? t.guideKitchenSmsWaiting
+                : t.guideKitchenSmsReady
             }
             onShowAll={toggleGuideMode}
           />
@@ -350,7 +333,7 @@ export const Screen5KitchenSms: React.FC = () => {
           <div className="p-4 rounded-3xl bg-hs-teal text-white space-y-3 shadow-sm animate-hs-in">
             <div className="flex items-center gap-2 text-xs font-extrabold">
               <ShieldCheck className="w-4 h-4 text-hs-yellow shrink-0" />
-              Verified Impact Unlocked (Zero Recipient Photos)
+              {t.s5VerifiedBanner}
             </div>
             <button
               type="button"
@@ -365,19 +348,18 @@ export const Screen5KitchenSms: React.FC = () => {
       </div>
 
       {/* Friendly Interactive Reply Composer */}
-      {(!isGuided || guideStep === 2 || isConfirmed) && (
       <div className="bg-white rounded-t-3xl px-3.5 pt-3 pb-3.5 shadow-[0_-4px_20px_-6px_rgba(23,76,79,0.08)] space-y-2.5 shrink-0">
         {!canConfirmReceipt ? (
           <div className="space-y-2.5 py-1 text-center">
             <p className="text-xs font-bold text-hs-muted">
-              Waiting for a rider to confirm pickup before replying YES.
+              {t.s5WaitingRider}
             </p>
             <button
               type="button"
               onClick={() => setScreen(2)}
               className="w-full min-h-[46px] rounded-full bg-hs-teal hover:bg-hs-teal-dark text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer"
             >
-              Open Volunteer Nearby Feed
+              {t.s5OpenNearbyFeed}
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -402,7 +384,7 @@ export const Screen5KitchenSms: React.FC = () => {
                 onClick={() => handleSend(`YES ${expectedMeals}`)}
                 className="min-h-[38px] px-4 py-1.5 rounded-full bg-hs-coral hover:bg-hs-coral-dark text-white text-xs font-extrabold shadow-xs transition active:scale-95 cursor-pointer"
               >
-                Quick Reply: YES {expectedMeals}
+                {t.s5QuickReplyPrefix} YES {expectedMeals}
               </button>
               <span className="text-[11px] font-bold text-hs-muted">{t.s5MissionUpdates}</span>
             </div>
@@ -423,7 +405,7 @@ export const Screen5KitchenSms: React.FC = () => {
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') handleSend();
                 }}
-                placeholder={`Type YES ${expectedMeals} to confirm...`}
+                placeholder={t.s5ReplyPlaceholder.replace('22', String(expectedMeals))}
                 className="flex-1 min-h-[48px] px-4 rounded-full bg-hs-cream-light text-xs font-bold text-hs-teal focus:outline-none focus:ring-2 focus:ring-hs-teal/30"
               />
               <button
@@ -438,7 +420,6 @@ export const Screen5KitchenSms: React.FC = () => {
           </>
         )}
       </div>
-      )}
     </div>
   );
 };

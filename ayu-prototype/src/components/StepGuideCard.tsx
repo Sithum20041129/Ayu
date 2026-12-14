@@ -1,5 +1,7 @@
 import React from 'react';
-import { ArrowLeft, ArrowRight, Eye } from 'lucide-react';
+import { ArrowLeft, ArrowRight, EyeOff } from 'lucide-react';
+import { useAyuStore } from '../context/AyuStore';
+import { I18N } from '../data/i18n';
 
 interface StepGuideCardProps {
   roleLabel: string;
@@ -23,11 +25,15 @@ export const StepGuideCard: React.FC<StepGuideCardProps> = ({
   hint,
   onBack,
   onNext,
-  nextLabel = 'Next',
+  nextLabel,
   nextDisabled = false,
   onShowAll,
   sticky = true,
 }) => {
+  const { state } = useAyuStore();
+  const t = I18N[state.lang];
+  const resolvedNextLabel = nextLabel ?? t.guideNextBtn;
+
   return (
     <section
       className={`${
@@ -38,7 +44,7 @@ export const StepGuideCard: React.FC<StepGuideCardProps> = ({
       <div className="flex items-center justify-between gap-2">
         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-hs-yellow text-hs-teal text-[10px] font-extrabold uppercase tracking-wide">
           {roleLabel}
-          {totalSteps > 1 ? ` · Step ${step} of ${totalSteps}` : ''}
+          {totalSteps > 1 ? ` · ${t.stepWord} ${step} ${t.ofWord} ${totalSteps}` : ''}
         </span>
 
         {onShowAll && (
@@ -47,8 +53,8 @@ export const StepGuideCard: React.FC<StepGuideCardProps> = ({
             onClick={onShowAll}
             className="inline-flex items-center gap-1 text-[11px] font-bold text-hs-yellow hover:text-white transition cursor-pointer"
           >
-            <Eye className="w-3 h-3" />
-            Show full screen
+            <EyeOff className="w-3 h-3" />
+            {t.guideHideBtn}
           </button>
         )}
       </div>
@@ -82,7 +88,7 @@ export const StepGuideCard: React.FC<StepGuideCardProps> = ({
               className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition active:scale-95 cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              Back
+              {t.backBtn}
             </button>
           ) : (
             <span />
@@ -99,7 +105,7 @@ export const StepGuideCard: React.FC<StepGuideCardProps> = ({
                   : 'bg-hs-yellow hover:bg-hs-yellow-soft text-hs-teal cursor-pointer'
               }`}
             >
-              {nextLabel}
+              {resolvedNextLabel}
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           )}

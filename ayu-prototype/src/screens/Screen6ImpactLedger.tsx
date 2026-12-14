@@ -42,13 +42,11 @@ export const Screen6ImpactLedger: React.FC = () => {
     <div className="px-4 pt-1 pb-7 space-y-4 animate-hs-in">
       {state.guideMode && (
         <StepGuideCard
-          roleLabel="Summary"
+          roleLabel={t.guideRoleSummary}
           step={1}
           totalSteps={1}
           instruction={
-            isVerified
-              ? 'All done! Here are the verified meals and kitchen thank-you note.'
-              : 'Waiting for the kitchen to reply "YES 22". Tap "Open Kitchen SMS" below.'
+            isVerified ? t.guideSummaryVerified : t.guideSummaryPending
           }
           onShowAll={toggleGuideMode}
         />

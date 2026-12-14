@@ -50,6 +50,12 @@ export const Screen4TrustHandoff: React.FC = () => {
     state.listings.find((l) => l.status === 'picked_up');
 
   const [handoffStep, setHandoffStep] = useState<number>(1);
+  const [prevActiveId, setPrevActiveId] = useState<string | null>(activeListing?.id ?? null);
+  const currentActiveId = activeListing?.id ?? null;
+  if (currentActiveId !== prevActiveId) {
+    setPrevActiveId(currentActiveId);
+    setHandoffStep(1);
+  }
   const [trayPhotoCaptured, setTrayPhotoCaptured] = useState(
     Boolean(activeListing?.trayPhotoCaptured)
   );
@@ -71,19 +77,19 @@ export const Screen4TrustHandoff: React.FC = () => {
       <div className="px-4 pt-3 pb-7 space-y-4 animate-hs-in">
         {state.guideMode && (
           <StepGuideCard
-            roleLabel="Volunteer"
+            roleLabel={t.roleRider}
             step={1}
             totalSteps={1}
-            instruction="No pickup selected yet. Tap 'Find Nearby Food' below to pick one first."
+            instruction={t.guideS4Empty}
             onShowAll={toggleGuideMode}
           />
         )}
         <div className="hs-card p-6 text-center space-y-4">
           <SafetyShieldIllustration className="w-20 h-20 mx-auto" />
           <div className="space-y-1.5">
-            <h1 className="text-lg font-black text-hs-teal">No pickup in progress</h1>
+            <h1 className="text-lg font-black text-hs-teal">{t.s4EmptyTitle}</h1>
             <p className="text-xs text-hs-muted leading-relaxed max-w-[260px] mx-auto">
-              Pick a food post from Nearby first so we know which trays you are picking up.
+              {t.s4EmptyDesc}
             </p>
           </div>
           <button
@@ -91,7 +97,7 @@ export const Screen4TrustHandoff: React.FC = () => {
             onClick={() => setScreen(2)}
             className="w-full min-h-[52px] rounded-full bg-hs-coral hover:bg-hs-coral-dark text-white text-sm font-extrabold flex items-center justify-center gap-2 shadow-xs transition active:scale-[0.98] cursor-pointer"
           >
-            Find Nearby Food
+            {t.s4FindNearbyBtn}
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
@@ -170,13 +176,13 @@ export const Screen4TrustHandoff: React.FC = () => {
       <div ref={containerRef} className="px-4 pt-2 pb-7 space-y-4 animate-hs-in">
         {state.guideMode && (
           <StepGuideCard
-            roleLabel="Volunteer"
+            roleLabel={t.roleRider}
             step={1}
             totalSteps={1}
             instruction={
               isDelivered
-                ? 'Delivery verified! Tap "View My Impact" below.'
-                : `Pickup confirmed! Tap "Open ${hubRoute.hub.contactName}'s Kitchen SMS" below to finish.`
+                ? t.guideS4Delivered
+                : `${t.guideS4ConfirmedPrefix} ${hubRoute.hub.contactName}.`
             }
             onShowAll={toggleGuideMode}
           />
@@ -401,18 +407,16 @@ export const Screen4TrustHandoff: React.FC = () => {
   // PRE-HANDOFF 3-STEP HEADSPACE WIZARD
   // =========================================================================
   const handoffGuideInstructions: Record<number, string> = {
-    1: trayPhotoCaptured
-      ? 'Photo saved! Tap "Next: Food Check" below.'
-      : 'Take a quick photo of the sealed trays (or tap "Skip & Check Food" below).',
-    2: 'Confirm boxes are sealed and pick the food temperature, then tap "Next: QR / PIN".',
-    3: 'Show the QR code or enter the 4-digit PIN, then tap "Confirm Pickup".',
+    1: trayPhotoCaptured ? t.guideS4Step1Ready : t.guideS4Step1Prompt,
+    2: t.guideS4Step2,
+    3: t.guideS4Step3,
   };
 
   return (
     <div ref={containerRef} className="px-4 pt-1 pb-7 space-y-5">
       {state.guideMode && (
         <StepGuideCard
-          roleLabel="Volunteer"
+          roleLabel={t.roleRider}
           step={handoffStep}
           totalSteps={3}
           instruction={handoffGuideInstructions[handoffStep] ?? ''}

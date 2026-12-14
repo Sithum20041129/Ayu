@@ -653,12 +653,14 @@ export const AyuProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         text: trimmed.toUpperCase(),
       };
 
+      const hubInfo = selectActiveRecipientHub(freshness ? freshness.remainingMinutes : 60);
+
       const ayuAck: KitchenSmsMessage = {
         id: `sms-ack-${Date.now() + 1}`,
         sender: 'ayu',
         time: '7:32 pm',
         tag: 'VERIFIED',
-        text: `Thank you Fathima! ${confirmedCount} meals verified on the Dignity-Safe Impact Ledger (zero recipient photos). Corridor mission updated to ${
+        text: `Thank you ${hubInfo.hub.contactName}! ${confirmedCount} meals verified on the Impact Ledger (no recipient photos). Corridor mission updated to ${
           prev.mission.currentMeals + (alreadyConfirmed ? 0 : confirmedCount)
         }/${prev.mission.targetMeals} meals.`,
       };
@@ -761,8 +763,8 @@ export const AyuProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           shortenedMinutes: nextShorten,
         },
         lastStressNotice: preview.isExpired
-          ? 'AI-1 Safety Cutoff Triggered: 0 min left — publishing is now blocked!'
-          : `AI-1 Safety Trim Applied (-30m): ${preview.remainingMinutes} min remaining on Donor screen.`,
+          ? 'Freshness Safety Cutoff Triggered: 0 min left — publishing is now blocked!'
+          : `Freshness Safety Trim Applied (-30m): ${preview.remainingMinutes} min remaining on Donor screen.`,
       };
     });
   };

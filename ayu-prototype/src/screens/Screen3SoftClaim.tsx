@@ -35,12 +35,9 @@ export const Screen3SoftClaim: React.FC = () => {
     setScreen,
     softClaimListing,
     toggleGuideMode,
-    nextGuideStep,
-    prevGuideStep,
   } = useAyuStore();
   const t = I18N[state.lang];
   const [showMissionDetails, setShowMissionDetails] = useState(false);
-  const guideStep = Math.min(2, Math.max(1, state.guideStepByScreen[3] ?? 1));
 
   const claimed = state.listings.find((l) => l.id === state.activeClaimId);
 
@@ -50,10 +47,10 @@ export const Screen3SoftClaim: React.FC = () => {
       <div className="px-4 pt-3 pb-7 space-y-4 animate-hs-in">
         {state.guideMode && (
           <StepGuideCard
-            roleLabel="Volunteer"
+            roleLabel={t.roleRider}
             step={1}
             totalSteps={1}
-            instruction="No pickup claimed yet. Tap 'Find Nearby Food' below to pick one."
+            instruction={t.guideS3Empty}
             onShowAll={toggleGuideMode}
           />
         )}
@@ -80,7 +77,7 @@ export const Screen3SoftClaim: React.FC = () => {
                 onClick={() => softClaimListing(firstOpen.id)}
                 className="w-full min-h-[48px] rounded-full bg-hs-cream hover:bg-hs-yellow-soft text-hs-teal text-xs font-extrabold transition cursor-pointer"
               >
-                Quick Hold: {firstOpen.businessName}
+                {t.s3QuickHold}: {firstOpen.businessName}
               </button>
             )}
           </div>
@@ -121,24 +118,14 @@ export const Screen3SoftClaim: React.FC = () => {
       ? 'bg-hs-yellow-soft text-warn'
       : 'bg-hs-peach-soft text-danger';
 
-  const isGuided = state.guideMode;
-  const showStep1 = !isGuided || guideStep === 1;
-  const showStep2 = !isGuided || guideStep === 2;
-
   return (
     <div className="px-4 pt-1 pb-7 space-y-4 animate-hs-in">
-      {isGuided && (
+      {state.guideMode && (
         <StepGuideCard
-          roleLabel="Volunteer"
-          step={guideStep}
-          totalSteps={2}
-          instruction={
-            guideStep === 1
-              ? 'Check where to pick up the food and who to call, then tap "Next" above.'
-              : 'Read the food safety checks below, then tap "I Arrived at Pickup".'
-          }
-          onBack={guideStep > 1 ? () => prevGuideStep(3) : undefined}
-          onNext={guideStep < 2 ? () => nextGuideStep(3, 2) : undefined}
+          roleLabel={t.roleRider}
+          step={1}
+          totalSteps={1}
+          instruction={t.guideS3Brief}
           onShowAll={toggleGuideMode}
         />
       )}
@@ -201,7 +188,6 @@ export const Screen3SoftClaim: React.FC = () => {
       ) : null}
 
       {/* Unlocked Pickup Details Card */}
-      {showStep1 && (
       <section className="hs-card p-4 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-hs-green-soft text-hs-teal">
@@ -279,10 +265,9 @@ export const Screen3SoftClaim: React.FC = () => {
           </div>
         </div>
       </section>
-      )}
 
       {/* Insulated Bag Reminder Pill */}
-      {showStep1 && claimed.coldBagRecommended && (
+      {claimed.coldBagRecommended && (
         <div className="px-4 py-3 rounded-full bg-hs-lavender text-hs-teal flex items-center justify-center gap-2 text-xs font-extrabold">
           {claimed.storage === 'hot' ? (
             <Flame className="w-4 h-4 text-hs-coral shrink-0" />
@@ -296,7 +281,6 @@ export const Screen3SoftClaim: React.FC = () => {
       )}
 
       {/* Donor's 4 Handling Answers */}
-      {showStep2 && (
       <section className="hs-card p-4 space-y-3">
         <h3 className="text-xs font-extrabold text-hs-teal uppercase tracking-wider">
           {t.s3FoodChecksTitle}
@@ -312,10 +296,8 @@ export const Screen3SoftClaim: React.FC = () => {
           ))}
         </div>
       </section>
-      )}
 
       {/* Expandable M-2 Neighbourhood Mission Card */}
-      {!isGuided && (
       <section className="hs-card overflow-hidden">
         <button
           type="button"
@@ -408,10 +390,8 @@ export const Screen3SoftClaim: React.FC = () => {
           </div>
         )}
       </section>
-      )}
 
       {/* Primary Arrived at Pickup CTA */}
-      {showStep2 && (
       <button
         type="button"
         onClick={proceedToHandoff}
@@ -420,7 +400,6 @@ export const Screen3SoftClaim: React.FC = () => {
       >
         {t.s3ArrivedCta}
       </button>
-      )}
     </div>
   );
 };

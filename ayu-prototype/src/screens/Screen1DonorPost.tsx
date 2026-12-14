@@ -152,6 +152,16 @@ export const Screen1DonorPost: React.FC = () => {
       setHighestStepReached(4);
     }
   }
+  const [prevFreshnessGenerated, setPrevFreshnessGenerated] = useState<boolean>(
+    draft.freshnessGenerated
+  );
+  if (draft.freshnessGenerated !== prevFreshnessGenerated) {
+    setPrevFreshnessGenerated(draft.freshnessGenerated);
+    if (!draft.freshnessGenerated && !draft.photoCaptured && !draft.voiceTranscript) {
+      setStep(1);
+      setHighestStepReached(1);
+    }
+  }
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [isCameraReady, setIsCameraReady] = useState(false);
   const [isGeneratingDescription, setIsGeneratingDescription] = useState(false);
@@ -576,16 +586,14 @@ export const Screen1DonorPost: React.FC = () => {
         .filter((l) => l.status === 'delivered')
         .reduce((sum, l) => sum + (l.confirmedMeals ?? l.estimatedMeals), 0);
 
-    const isGuided = state.guideMode;
-
     return (
       <div ref={containerRef} className="px-4 pt-1 pb-7 space-y-4 animate-hs-in">
-        {isGuided && (
+        {state.guideMode && (
           <StepGuideCard
-            roleLabel="Donor"
+            roleLabel={t.roleDonor}
             step={1}
             totalSteps={1}
-            instruction="Tap 'Post Extra Food' below to share food in 4 easy steps."
+            instruction={t.guideDonorHome}
             onShowAll={toggleGuideMode}
           />
         )}
@@ -621,6 +629,7 @@ export const Screen1DonorPost: React.FC = () => {
             type="button"
             onClick={() => {
               setStep(1);
+              setHighestStepReached(1);
               setDonorTab('post');
               window.requestAnimationFrame(scrollViewportToTop);
             }}
@@ -632,8 +641,6 @@ export const Screen1DonorPost: React.FC = () => {
         </section>
 
         {/* AI-3 Gentle Surplus Forecast (Simulated AI with honest limit) */}
-        {!isGuided && (
-        <>
         <section className="rounded-3xl p-4 bg-hs-lavender space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-hs-teal">
@@ -698,8 +705,6 @@ export const Screen1DonorPost: React.FC = () => {
             {t.navReceipts}
           </button>
         </section>
-        </>
-        )}
       </div>
     );
   }
@@ -712,21 +717,24 @@ export const Screen1DonorPost: React.FC = () => {
       <div ref={containerRef} className="px-4 pt-2 pb-7 space-y-4 animate-hs-in">
         {state.guideMode && (
           <StepGuideCard
-            roleLabel="Donor"
+            roleLabel={t.roleDonor}
             step={1}
             totalSteps={1}
             instruction={
-              donorListings.length === 0
-                ? 'No food posted yet. Tap "Post Food" below to start.'
-                : 'Your food is live! Tap "Switch to Volunteer" below to pick it up as a rider.'
+              donorListings.length === 0 ? t.guideDonorTrackEmpty : t.guideDonorTrackLive
             }
-            nextLabel={donorListings.length > 0 ? 'Switch to Volunteer' : 'Post Food'}
+            nextLabel={
+              donorListings.length > 0
+                ? t.guideDonorTrackNextVolunteer
+                : t.guideDonorTrackNextPost
+            }
             onNext={() => {
               if (donorListings.length > 0) {
                 setRole('volunteer');
                 setScreen(2);
               } else {
                 setStep(1);
+                setHighestStepReached(1);
                 setDonorTab('post');
               }
             }}
@@ -746,6 +754,7 @@ export const Screen1DonorPost: React.FC = () => {
             type="button"
             onClick={() => {
               setStep(1);
+              setHighestStepReached(1);
               setDonorTab('post');
               window.requestAnimationFrame(scrollViewportToTop);
             }}
@@ -1135,10 +1144,10 @@ export const Screen1DonorPost: React.FC = () => {
       <div ref={containerRef} className="px-4 pt-2 pb-7 space-y-5 animate-hs-in">
         {state.guideMode && (
           <StepGuideCard
-            roleLabel="Donor"
+            roleLabel={t.roleDonor}
             step={1}
             totalSteps={1}
-            instruction="Read thank-you messages from partner kitchens here."
+            instruction={t.guideDonorMessages}
             onShowAll={toggleGuideMode}
           />
         )}
@@ -1254,20 +1263,17 @@ export const Screen1DonorPost: React.FC = () => {
 
   const donorWizardInstructions: Record<number, { instruction: string; hint?: string }> = {
     1: {
-      instruction: hasRealPhoto
-        ? 'Photo saved! Tap "Next: Food Details" below.'
-        : 'Take a photo (or record a voice note), then tap "Next: Food Details" below.',
-      hint: hasRealPhoto ? undefined : 'No camera? Tap one of the quick sample buttons below.',
+      instruction: hasRealPhoto ? t.guideDonorStep1Ready : t.guideDonorStep1Prompt,
+      hint: hasRealPhoto ? undefined : t.guideDonorStep1Hint,
     },
     2: {
-      instruction:
-        'Check the food type, dish name, trays, and time below, then tap "Next: Safety Check".',
+      instruction: t.guideDonorStep2,
     },
     3: {
-      instruction: 'Choose Halal status and food allergies below, then tap "Next: Pickup Time".',
+      instruction: t.guideDonorStep3,
     },
     4: {
-      instruction: 'Check the safe pickup time below, then tap "Post Food".',
+      instruction: t.guideDonorStep4,
     },
   };
 
@@ -1293,7 +1299,7 @@ export const Screen1DonorPost: React.FC = () => {
     <div ref={containerRef} className="px-4 pt-1 pb-7 space-y-5">
       {state.guideMode && (
         <StepGuideCard
-          roleLabel="Donor"
+          roleLabel={t.roleDonor}
           step={step}
           totalSteps={4}
           instruction={donorWizardInstructions[step]?.instruction ?? ''}
@@ -1366,7 +1372,7 @@ export const Screen1DonorPost: React.FC = () => {
                     className="min-h-[42px] px-5 rounded-full bg-hs-yellow disabled:opacity-50 text-hs-teal text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Camera className="w-4 h-4" />
-                    {isCameraReady ? 'Snap Photo' : 'Starting camera...'}
+                    {isCameraReady ? t.s1SnapPhotoBtn : t.s1StartingCamera}
                   </button>
                 </div>
               </div>
@@ -1411,7 +1417,7 @@ export const Screen1DonorPost: React.FC = () => {
                             }}
                             className="underline text-hs-yellow"
                           >
-                            Remove
+                            {t.s1RemovePhoto}
                           </span>
                         </div>
                       </div>
@@ -1588,7 +1594,7 @@ export const Screen1DonorPost: React.FC = () => {
 
             <div className="space-y-1.5">
               <label htmlFor="donor-title" className="block text-xs font-extrabold text-hs-teal">
-                Dish name
+                {t.s1DishNameLabel}
               </label>
               <input
                 id="donor-title"

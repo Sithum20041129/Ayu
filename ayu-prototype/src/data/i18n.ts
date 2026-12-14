@@ -248,6 +248,58 @@ export interface CopyDict {
   offlineBanner: string;
   offlineQueued: string;
   syncNow: string;
+  // Additional localized UI labels
+  s1DishNameLabel: string;
+  s1RemovePhoto: string;
+  s1SnapPhotoBtn: string;
+  s1StartingCamera: string;
+  s3QuickHold: string;
+  s4EmptyTitle: string;
+  s4EmptyDesc: string;
+  s4FindNearbyBtn: string;
+  s5WaitingRider: string;
+  s5OpenNearbyFeed: string;
+  s5QuickReplyPrefix: string;
+  s5VerifiedBanner: string;
+  s5ReroutedNearer: string;
+  // Step Guide Mode (Trilingual)
+  guideHideBtn: string;
+  guideNextBtn: string;
+  guideRoleSummary: string;
+  guideDonorHome: string;
+  guideDonorTrackEmpty: string;
+  guideDonorTrackLive: string;
+  guideDonorTrackNextVolunteer: string;
+  guideDonorTrackNextPost: string;
+  guideDonorMessages: string;
+  guideDonorStep1Ready: string;
+  guideDonorStep1Prompt: string;
+  guideDonorStep1Hint: string;
+  guideDonorStep2: string;
+  guideDonorStep3: string;
+  guideDonorStep4: string;
+  guideVolHomeClaim: string;
+  guideVolHomeTransit: string;
+  guideVolHomeDefault: string;
+  guideVolFeedClaim: string;
+  guideVolFeedTransit: string;
+  guideVolFeedDefault: string;
+  guideS3Empty: string;
+  guideS3Brief: string;
+  guideS4Empty: string;
+  guideS4Delivered: string;
+  guideS4ConfirmedPrefix: string;
+  guideS4Step1Ready: string;
+  guideS4Step1Prompt: string;
+  guideS4Step2: string;
+  guideS4Step3: string;
+  guideKitchenHomeConfirmed: string;
+  guideKitchenHomeDefault: string;
+  guideKitchenSmsConfirmed: string;
+  guideKitchenSmsWaiting: string;
+  guideKitchenSmsReady: string;
+  guideSummaryVerified: string;
+  guideSummaryPending: string;
 }
 
 export const I18N: Record<Lang, CopyDict> = {
@@ -492,6 +544,56 @@ export const I18N: Record<Lang, CopyDict> = {
     offlineBanner: 'No Signal — Offline Mode On',
     offlineQueued: 'Saved on phone to send later',
     syncNow: 'Send Now',
+    s1DishNameLabel: 'Dish name',
+    s1RemovePhoto: 'Remove',
+    s1SnapPhotoBtn: 'Snap Photo',
+    s1StartingCamera: 'Starting camera...',
+    s3QuickHold: 'Quick Hold',
+    s4EmptyTitle: 'No pickup in progress',
+    s4EmptyDesc: 'Pick a food post from Nearby first so we know which trays you are picking up.',
+    s4FindNearbyBtn: 'Find Nearby Food',
+    s5WaitingRider: 'Waiting for a rider to confirm pickup before replying YES.',
+    s5OpenNearbyFeed: 'Open Volunteer Nearby Feed',
+    s5QuickReplyPrefix: 'Quick Reply:',
+    s5VerifiedBanner: 'Verified Impact Unlocked (No Recipient Photos)',
+    s5ReroutedNearer: 'Re-routed nearer',
+    guideHideBtn: 'Hide guide',
+    guideNextBtn: 'Next',
+    guideRoleSummary: 'Summary',
+    guideDonorHome: 'Tap "Post Extra Food" below to share food in 4 easy steps.',
+    guideDonorTrackEmpty: 'No food posted yet. Tap "Post Food" below to start.',
+    guideDonorTrackLive: 'Your food is live! Tap "Switch to Volunteer" below to pick it up as a rider.',
+    guideDonorTrackNextVolunteer: 'Switch to Volunteer',
+    guideDonorTrackNextPost: 'Post Food',
+    guideDonorMessages: 'Read thank-you messages from partner kitchens here.',
+    guideDonorStep1Ready: 'Photo saved! Tap "Next: Food Details" below.',
+    guideDonorStep1Prompt: 'Take a photo (or record a voice note), then tap "Next: Food Details" below.',
+    guideDonorStep1Hint: 'No camera? Tap one of the quick sample buttons below.',
+    guideDonorStep2: 'Check the food type, dish name, trays, and time below, then tap "Next: Safety Check".',
+    guideDonorStep3: 'Choose Halal status and food allergies below, then tap "Next: Pickup Time".',
+    guideDonorStep4: 'Check the safe pickup time below, then tap "Post Food".',
+    guideVolHomeClaim: 'You have a pickup on hold. Tap "Continue to Pickup Details" below.',
+    guideVolHomeTransit: 'Food is on your scooter. Tap "Open Kitchen SMS" below to finish.',
+    guideVolHomeDefault: 'Tap "Find Nearby Food" below to pick up extra food near you.',
+    guideVolFeedClaim: 'You already hold a pickup. Tap "Continue to Pickup Details" below.',
+    guideVolFeedTransit: 'Food is on your scooter. Tap "Open Kitchen SMS" below.',
+    guideVolFeedDefault: 'Pick one food post below and tap "Hold for 10 mins".',
+    guideS3Empty: 'No pickup claimed yet. Tap "Find Nearby Food" below to pick one.',
+    guideS3Brief: 'Check pickup details and safety checks below, then tap "I Arrived at Pickup".',
+    guideS4Empty: 'No pickup selected yet. Tap "Find Nearby Food" below to pick one first.',
+    guideS4Delivered: 'Delivery verified! Tap "View My Impact" below.',
+    guideS4ConfirmedPrefix: 'Pickup confirmed! Open Kitchen SMS below to confirm arrival with',
+    guideS4Step1Ready: 'Photo saved! Tap "Next: Food Check" below.',
+    guideS4Step1Prompt: 'Take a quick photo of the sealed trays (or tap "Skip & Check Food" below).',
+    guideS4Step2: 'Confirm boxes are sealed and pick the food temperature, then tap "Next: QR / PIN".',
+    guideS4Step3: 'Show the QR code or enter the 4-digit PIN, then tap "Confirm Pickup".',
+    guideKitchenHomeConfirmed: 'Meals are already verified! Open SMS messages to check details.',
+    guideKitchenHomeDefault: 'Tap "Open SMS Messages" below to confirm the food delivery.',
+    guideKitchenSmsConfirmed: 'Confirmed! Tap "Open Impact Summary" below to see verified meals.',
+    guideKitchenSmsWaiting: 'No rider pickup dispatched yet. Tap below to pick up food as a Volunteer first.',
+    guideKitchenSmsReady: 'Read or listen to the dispatch text, then tap "Quick Reply" below to confirm arrival.',
+    guideSummaryVerified: 'All done! Here are the verified meals and kitchen thank-you note.',
+    guideSummaryPending: 'Waiting for the kitchen to reply YES. Tap "Open Kitchen SMS" below.',
   },
 
   si: {
@@ -736,6 +838,56 @@ export const I18N: Record<Lang, CopyDict> = {
     offlineBanner: 'සංඥා නැත — නොබැඳි ප්‍රකාරය සක්‍රීයයි',
     offlineQueued: 'සමමුහුර්ත කිරීමට සුරැකිණි',
     syncNow: 'දැන් සමමුහුර්ත කරන්න',
+    s1DishNameLabel: 'ආහාරයේ නම',
+    s1RemovePhoto: 'ඉවත් කරන්න',
+    s1SnapPhotoBtn: 'ඡායාරූපය ගන්න',
+    s1StartingCamera: 'කැමරාව ආරම්භ වෙමින්...',
+    s3QuickHold: 'ඉක්මන් වෙන්කිරීම',
+    s4EmptyTitle: 'සක්‍රීය ලබාගැනීමක් නැත',
+    s4EmptyDesc: 'ඔබ ලබාගන්නා තැටි තෝරාගැනීමට පළමුව ළඟම ගලවාගැනීම් වෙතින් එකක් තෝරන්න.',
+    s4FindNearbyBtn: 'ළඟම ගලවාගැනීම් බලන්න',
+    s5WaitingRider: 'YES පිළිතුරු දීමට පෙර සහයකයා ආහාර ලබාගැනීම තහවුරු කරන තෙක් රැඳී සිටී.',
+    s5OpenNearbyFeed: 'සහයක පුවරුව විවෘත කරන්න',
+    s5QuickReplyPrefix: '1-ටැප් පිළිතුර:',
+    s5VerifiedBanner: 'තහවුරු කළ බලපෑම සක්‍රීයයි (ලබන්නන්ගේ ඡායාරූප නැත)',
+    s5ReroutedNearer: 'ළඟම මධ්‍යස්ථානයට යොමු කෙරිණි',
+    guideHideBtn: 'මඟපෙන්වීම සඟවන්න',
+    guideNextBtn: 'ඊළඟ',
+    guideRoleSummary: 'සාරාංශය',
+    guideDonorHome: 'පහසු පියවර 4කින් ඉතිරි ආහාර බෙදාගැනීමට පහත බොත්තම තට්ටු කරන්න.',
+    guideDonorTrackEmpty: 'තවම ආහාර පළ කර නැත. ආරම්භ කිරීමට පහත "ආහාර පළ කරන්න" තට්ටු කරන්න.',
+    guideDonorTrackLive: 'ඔබේ ආහාර පළ විය! සහයකයෙකු ලෙස ලබාගැනීමට පහත බොත්තම තට්ටු කරන්න.',
+    guideDonorTrackNextVolunteer: 'සහයක පුවරුවට යන්න',
+    guideDonorTrackNextPost: 'ආහාර පළ කරන්න',
+    guideDonorMessages: 'හවුල්කාර මුළුතැන්ගෙවල් වලින් ලැබුණු ස්තූති පණිවිඩ මෙහි කියවන්න.',
+    guideDonorStep1Ready: 'ඡායාරූපය සුරැකිණි! පහත "විස්තර වෙත යන්න" තට්ටු කරන්න.',
+    guideDonorStep1Prompt: 'ඡායාරූපයක් ගන්න (හෝ හඬ සටහනක් තබන්න), පසුව "විස්තර වෙත යන්න" තට්ටු කරන්න.',
+    guideDonorStep1Hint: 'කැමරාවක් නැද්ද? පහත 1-ටැප් නියැදියක් තට්ටු කරන්න.',
+    guideDonorStep2: 'ආහාර වර්ගය, නම, තැටි ගණන සහ වේලාව පරීක්ෂා කර "ඊළඟ: ආරක්ෂිත පරීක්ෂාව" තට්ටු කරන්න.',
+    guideDonorStep3: 'හලාල් තත්ත්වය සහ අසාත්මිකතා තෝරා "නැවුම් කාලසීමාව බලන්න" තට්ටු කරන්න.',
+    guideDonorStep4: 'නැවුම් කාලසීමාව පරීක්ෂා කර "කාලසීමාව පළ කරන්න" තට්ටු කරන්න.',
+    guideVolHomeClaim: 'ඔබට සක්‍රීය වෙන්කිරීමක් ඇත. පහත "ලබාගැනීමේ විස්තර වෙත යන්න" තට්ටු කරන්න.',
+    guideVolHomeTransit: 'ආහාර ඔබේ ස්කූටරයේ ඇත. අවසන් කිරීමට පහත "මුළුතැන්ගෙයි SMS" විවෘත කරන්න.',
+    guideVolHomeDefault: 'ළඟම ඇති ආහාර ලබාගැනීමට පහත "ළඟම ගලවාගැනීම් බලන්න" තට්ටු කරන්න.',
+    guideVolFeedClaim: 'ඔබ දැනටමත් පැකට්ටුවක් වෙන්කර ඇත. පහත "ලබාගැනීමේ විස්තර වෙත යන්න" තට්ටු කරන්න.',
+    guideVolFeedTransit: 'ආහාර ඔබේ ස්කූටරයේ ඇත. පහත "මුළුතැන්ගෙයි SMS" විවෘත කරන්න.',
+    guideVolFeedDefault: 'පහත පැකට්ටුවක් තෝරා "මිනි. 10කට වෙන් කරන්න" තට්ටු කරන්න.',
+    guideS3Empty: 'තවම පැකට්ටුවක් වෙන්කර නැත. පහත "ගලවාගැනීම් බලන්න" තට්ටු කරන්න.',
+    guideS3Brief: 'ලබාගැනීමේ විස්තර සහ ආරක්ෂිත පරීක්ෂාවන් බලා "ලබාගැනීමේ ස්ථානයට පැමිණියා" තට්ටු කරන්න.',
+    guideS4Empty: 'ලබාගැනීමක් තෝරා නැත. පළමුව පහත "ළඟම ගලවාගැනීම් බලන්න" තට්ටු කරන්න.',
+    guideS4Delivered: 'භාරදීම තහවුරුයි! පහත "බලපෑම බලන්න" තට්ටු කරන්න.',
+    guideS4ConfirmedPrefix: 'ලබාගැනීම තහවුරුයි! ලැබීම තහවුරු කිරීමට පහත මුළුතැන්ගෙයි SMS විවෘත කරන්න:',
+    guideS4Step1Ready: 'ඡායාරූපය සුරැකිණි! පහත "ඊළඟ: තත්ත්ව පරීක්ෂාව" තට්ටු කරන්න.',
+    guideS4Step1Prompt: 'මුද්‍රා තැබූ තැටිවල ඡායාරූපයක් ගන්න (හෝ "මඟහැර තත්ත්වය බලන්න" තට්ටු කරන්න).',
+    guideS4Step2: 'තැටි මුද්‍රා තබා ඇති බව සහ උෂ්ණත්වය තහවුරු කර "ඊළඟ: QR / PIN භාරදීම" තට්ටු කරන්න.',
+    guideS4Step3: 'QR කේතය පෙන්වන්න හෝ අංක 4 PIN ඇතුළත් කර "භාරදීම තහවුරු කරන්න" තට්ටු කරන්න.',
+    guideKitchenHomeConfirmed: 'අද රාත්‍රී ආහාර දැනටමත් තහවුරුයි! විස්තර බැලීමට SMS විවෘත කරන්න.',
+    guideKitchenHomeDefault: 'ආහාර ලැබීම තහවුරු කිරීමට පහත "SMS පණිවිඩ විවෘත කරන්න" තට්ටු කරන්න.',
+    guideKitchenSmsConfirmed: 'තහවුරුයි! තහවුරු කළ බලපෑම බැලීමට පහත බොත්තම තට්ටු කරන්න.',
+    guideKitchenSmsWaiting: 'තවම සහයකයෙකු ආහාර ලබාගෙන නැත. පළමුව සහයක පුවරුවෙන් ආහාර ලබාගන්න.',
+    guideKitchenSmsReady: 'පණිවිඩය කියවන්න හෝ අසන්න, පසුව ලැබීම තහවුරු කිරීමට පහත "1-ටැප් පිළිතුර" තට්ටු කරන්න.',
+    guideSummaryVerified: 'සම්පූර්ණයි! තහවුරු කළ ආහාර වේල් සහ මුළුතැන්ගෙයි ස්තූති සටහන මෙහි දැක්වේ.',
+    guideSummaryPending: 'මුළුතැන්ගෙයින් YES පිළිතුර බලාපොරොත්තුවෙන්. පහත "මුළුතැන්ගෙයි SMS විවෘත කරන්න" තට්ටු කරන්න.',
   },
 
   ta: {
@@ -980,5 +1132,55 @@ export const I18N: Record<Lang, CopyDict> = {
     offlineBanner: 'சிக்னல் இல்லை — ஆஃப்லைன் நிலை',
     offlineQueued: 'ஒத்திசைவுக்கு சேமிக்கப்பட்டது',
     syncNow: 'இப்போது ஒத்திசை',
+    s1DishNameLabel: 'உணவின் பெயர்',
+    s1RemovePhoto: 'அகற்று',
+    s1SnapPhotoBtn: 'படம் எடு',
+    s1StartingCamera: 'கேமரா தொடங்குகிறது...',
+    s3QuickHold: 'விரைவு முன்பதிவு',
+    s4EmptyTitle: 'செயலில் எடுப்பு இல்லை',
+    s4EmptyDesc: 'நீங்கள் எடுக்கும் தட்டுகளைத் தேர்ந்தெடுக்க முதலில் அருகிலுள்ள மீட்புகளில் ஒன்றைத் தேர்ந்தெடுக்கவும்.',
+    s4FindNearbyBtn: 'அருகிலுள்ள மீட்புகளைப் பார்',
+    s5WaitingRider: 'YES எனப் பதிலளிப்பதற்கு முன் தன்னார்வலர் எடுப்பை உறுதிசெய்ய காத்திருக்கிறது.',
+    s5OpenNearbyFeed: 'தன்னார்வலர் பட்டியலைத் திற',
+    s5QuickReplyPrefix: '1-தட்டு பதில்:',
+    s5VerifiedBanner: 'சரிபார்க்கப்பட்ட தாக்கம் திறக்கப்பட்டது (புகைப்படங்கள் இல்லை)',
+    s5ReroutedNearer: 'அருகிலுள்ள மையத்திற்கு மாற்றப்பட்டது',
+    guideHideBtn: 'வழிகாட்டியை மறை',
+    guideNextBtn: 'அடுத்து',
+    guideRoleSummary: 'சுருக்கம்',
+    guideDonorHome: '4 எளிய படிகளில் உணவைப் பகிர கீழே உள்ள பொத்தானைத் தட்டவும்.',
+    guideDonorTrackEmpty: 'இன்னும் உணவு பதிவிடப்படவில்லை. தொடங்க கீழே உள்ள "உணவு பதிவிடு" என்பதைத் தட்டவும்.',
+    guideDonorTrackLive: 'உங்கள் உணவு நேரலையில் உள்ளது! தன்னார்வலராக எடுக்க கீழே தட்டவும்.',
+    guideDonorTrackNextVolunteer: 'தன்னார்வலராக மாறு',
+    guideDonorTrackNextPost: 'உணவு பதிவிடு',
+    guideDonorMessages: 'சமையலறைகளிலிருந்து வந்த நன்றிச் செய்திகளை இங்கே படியுங்கள்.',
+    guideDonorStep1Ready: 'புகைப்படம் சேமிக்கப்பட்டது! கீழே "விவரங்களுக்குச் செல்" என்பதைத் தட்டவும்.',
+    guideDonorStep1Prompt: 'புகைப்படம் எடுக்கவும் (அல்லது குரல் குறிப்பு), பிறகு "விவரங்களுக்குச் செல்" என்பதைத் தட்டவும்.',
+    guideDonorStep1Hint: 'கேமரா இல்லையா? கீழே உள்ள 1-தட்டு மாதிரிகளில் ஒன்றைத் தட்டவும்.',
+    guideDonorStep2: 'உணவு வகை, பெயர், தட்டுகள் மற்றும் நேரத்தைச் சரிபார்த்து "அடுத்து: பாதுகாப்பு சோதனை" என்பதைத் தட்டவும்.',
+    guideDonorStep3: 'ஹலால் நிலை மற்றும் ஒவ்வாமைகளைத் தேர்ந்தெடுத்து "புத்துணர்ச்சி நேரத்தைப் பார்" என்பதைத் தட்டவும்.',
+    guideDonorStep4: 'பாதுகாப்பான எடுப்பு நேரத்தைச் சரிபார்த்து "நேரத்தை வெளியிடு" என்பதைத் தட்டவும்.',
+    guideVolHomeClaim: 'செயலில் உள்ள முன்பதிவு உள்ளது. கீழே "எடுப்பு விவரத்திற்குச் செல்" என்பதைத் தட்டவும்.',
+    guideVolHomeTransit: 'உணவு உங்கள் ஸ்கூட்டரில் உள்ளது. முடிக்க "சமையலறை SMS" திறக்கவும்.',
+    guideVolHomeDefault: 'அருகிலுள்ள உணவை மீட்க கீழே "அருகிலுள்ள மீட்புகளைப் பார்" என்பதைத் தட்டவும்.',
+    guideVolFeedClaim: 'நீங்கள் ஏற்கனவே ஒரு முன்பதிவை வைத்துள்ளீர்கள். கீழே "எடுப்பு விவரத்திற்குச் செல்" தட்டவும்.',
+    guideVolFeedTransit: 'உணவு உங்கள் ஸ்கூட்டரில் உள்ளது. கீழே "சமையலறை SMS" திறக்கவும்.',
+    guideVolFeedDefault: 'கீழே ஒரு உணவுப் பதிவைத் தேர்ந்தெடுத்து "10 நிமிடத்திற்கு முன்பதிவு" தட்டவும்.',
+    guideS3Empty: 'எந்த முன்பதிவும் இல்லை. ஒன்றைத் தேர்ந்தெடுக்க "மீட்புகளைப் பார்" தட்டவும்.',
+    guideS3Brief: 'எடுப்பு விவரம் & பாதுகாப்பு சோதனைகளைப் பார்த்து "எடுப்பு இடத்தை அடைந்தேன்" தட்டவும்.',
+    guideS4Empty: 'எந்த எடுப்பும் தேர்ந்தெடுக்கப்படவில்லை. முதலில் "அருகிலுள்ள மீட்புகளைப் பார்" தட்டவும்.',
+    guideS4Delivered: 'வழங்கல் உறுதிப்படுத்தப்பட்டது! கீழே "தாக்கத்தைப் பார்" தட்டவும்.',
+    guideS4ConfirmedPrefix: 'எடுப்பு உறுதிப்படுத்தப்பட்டது! வருகையை உறுதிசெய்ய கீழே சமையலறை SMS திறக்கவும்:',
+    guideS4Step1Ready: 'புகைப்படம் சேமிக்கப்பட்டது! கீழே "அடுத்து: நிலை சோதனை" தட்டவும்.',
+    guideS4Step1Prompt: 'மூடப்பட்ட தட்டுகளின் புகைப்படம் எடுக்கவும் (அல்லது "தவிர்த்து நிலையைச் சரிபார்" தட்டவும்).',
+    guideS4Step2: 'பெட்டிகள் மூடப்பட்டதையும் வெப்பத்தையும் உறுதிசெய்து "அடுத்து: QR / PIN ஒப்படைப்பு" தட்டவும்.',
+    guideS4Step3: 'QR குறியீட்டைக் காட்டவும் அல்லது 4-இலக்க PIN உள்ளிட்டு "ஒப்படைப்பை உறுதி செய்" தட்டவும்.',
+    guideKitchenHomeConfirmed: 'இன்றைய உணவுகள் ஏற்கனவே உறுதிப்படுத்தப்பட்டன! விவரங்களுக்கு SMS திறக்கவும்.',
+    guideKitchenHomeDefault: 'உணவு வருகையை உறுதிப்படுத்த கீழே "SMS செய்திகளைத் திற" தட்டவும்.',
+    guideKitchenSmsConfirmed: 'உறுதிப்படுத்தப்பட்டது! சரிபார்க்கப்பட்ட தாக்கத்தைப் பார்க்க கீழே தட்டவும்.',
+    guideKitchenSmsWaiting: 'இன்னும் தன்னார்வலர் உணவை எடுக்கவில்லை. முதலில் தன்னார்வலர் பட்டியலைத் திறக்கவும்.',
+    guideKitchenSmsReady: 'செய்தியைப் படியுங்கள் அல்லது கேளுங்கள், பிறகு கீழே "1-தட்டு பதில்" தட்டவும்.',
+    guideSummaryVerified: 'முடிந்தது! சரிபார்க்கப்பட்ட உணவுகள் மற்றும் சமையலறை நன்றி குறிப்பு இங்கே உள்ளது.',
+    guideSummaryPending: 'சமையலறையின் YES பதிலுக்குக் காத்திருக்கிறது. கீழே "சமையலறை SMS திற" தட்டவும்.',
   },
 };

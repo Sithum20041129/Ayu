@@ -16,7 +16,8 @@ An external **AYU Phone Simulator** bar sits above the mobile viewport (`382×81
   * `1. Donor (Nimal)` — *Nugegoda Rice & Curry House* (4-step guided photo/voice capture, live packets tracker, and kitchen arrival receipts)
   * `2. Volunteer (Tharindu)` — *Scooter Rider, Moratuwa* (Volunteer Home, scooter-filtered rescues feed, 10-min penalty-free pickup brief, 3-step QR/PIN handoff, and My Impact dashboard)
   * `3. Kitchen (Fathima)` — *Dehiwala Community Meal Centre* (zero-app SMS/WhatsApp simulator; automatically updates to *Ratmalana Elders' Kitchen* if a late pickup triggers a safety re-route)
-* **Live Journey Tracker:** Displays real-time progress across `Post → Claim → Handoff → Confirm`.
+* **Live Journey Tracker:** Displays real-time progress across `Post → Pick Up → Verify → Confirm`.
+* **Step-by-Step Guide (`Guide: ON/OFF`):** Displays a trilingual contextual coach card at the top of each screen for first-time testers without hiding any core Round 2 features.
 * **Scenario 2 Stress Controls (`Stress:`):**
   * **Offline:** Drops simulated signal to test offline caching, persistent offline banner (`Sync Now`), and 4-digit Backup PIN (`4821`) handoff.
   * **Shorten -30m:** Trims 30 minutes off the Donor Freshness Window (AI can only shorten, never extend; reaching `0m` blocks publishing).
@@ -57,6 +58,7 @@ ayu-prototype/
     │   ├── Illustrations.tsx       # Custom botanical SVG illustrations & AYU logo mark
     │   ├── OfflineBanner.tsx       # Persistent offline queue banner & Sync Now button
     │   ├── PhoneFrame.tsx          # 382×812 desktop frame / pinned mobile nav shell + Settings
+    │   ├── StepGuideCard.tsx       # Trilingual step-by-step guided coach card
     │   └── StepProgress.tsx        # Guided wizard progress bar
     └── screens/
         ├── Screen0VolunteerHome.tsx    # Volunteer home dashboard & quick start
