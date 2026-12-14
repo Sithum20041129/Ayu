@@ -10,7 +10,6 @@ import {
   Flame,
   KeyRound,
   MessageSquareText,
-  Navigation,
   Phone,
   QrCode,
   RefreshCw,
@@ -38,7 +37,7 @@ import {
 type TempState = 'warm' | 'chilled' | 'ambient';
 
 export const Screen4TrustHandoff: React.FC = () => {
-  const { state, completeHandoff, syncOfflineQueueNow, setKitchenTab, setScreen, toggleGuideMode } =
+  const { state, completeHandoff, syncOfflineQueueNow, setScreen, toggleGuideMode } =
     useAyuStore();
   const t = I18N[state.lang];
 
@@ -389,15 +388,20 @@ export const Screen4TrustHandoff: React.FC = () => {
             <ArrowRight className="w-4 h-4" />
           </button>
         ) : (
-          <button
-            type="button"
-            onClick={() => setKitchenTab('sms')}
-            className="w-full min-h-[54px] rounded-full bg-hs-teal hover:bg-hs-teal-dark text-white text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm transition active:scale-[0.98] cursor-pointer"
-          >
-            <Navigation className="w-4 h-4 text-hs-yellow" />
-            Open {hubRoute.hub.contactName}&apos;s Kitchen SMS
-            <ArrowRight className="w-4 h-4" />
-          </button>
+          <div className="space-y-2.5">
+            <div className="p-3.5 rounded-2xl bg-hs-cream text-xs font-medium text-hs-muted text-center">
+              Waiting for {hubRoute.hub.contactName} to confirm arrival via Kitchen SMS.
+            </div>
+            <button
+              type="button"
+              onClick={() => setScreen(6)}
+              className="w-full min-h-[54px] rounded-full bg-hs-teal hover:bg-hs-teal-dark text-white text-sm font-extrabold flex items-center justify-center gap-2 shadow-sm transition active:scale-[0.98] cursor-pointer"
+            >
+              <Award className="w-5 h-5" />
+              View My Impact Ledger
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
         )}
       </div>
     );

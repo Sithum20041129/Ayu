@@ -16,7 +16,7 @@ import { I18N } from '../data/i18n';
 import { formatSecondsToMMSS, rankCorridorListings } from '../engine/aiRules';
 
 export const Screen0VolunteerHome: React.FC = () => {
-  const { state, setScreen, setKitchenTab, toggleGuideMode } = useAyuStore();
+  const { state, setScreen, toggleGuideMode } = useAyuStore();
   const t = I18N[state.lang];
 
   const { ranked } = rankCorridorListings(state.listings, state.clockOffsetMinutes);
@@ -100,22 +100,13 @@ export const Screen0VolunteerHome: React.FC = () => {
           <p className="text-xs font-semibold text-hs-charcoal leading-snug">
             <strong>{inTransitRescue.businessName}</strong> ({inTransitRescue.weightKg} kg)
           </p>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setScreen(4)}
-              className="flex-1 min-h-[46px] rounded-full bg-hs-teal text-white text-xs font-extrabold cursor-pointer"
-            >
-              {t.vHomeViewRoute}
-            </button>
-            <button
-              type="button"
-              onClick={() => setKitchenTab('sms')}
-              className="flex-1 min-h-[46px] rounded-full bg-white text-hs-teal text-xs font-extrabold shadow-xs cursor-pointer"
-            >
-              {t.s6OpenSms} →
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setScreen(4)}
+            className="w-full min-h-[46px] rounded-full bg-hs-teal text-white text-xs font-extrabold cursor-pointer"
+          >
+            {t.vHomeViewRoute}
+          </button>
         </section>
       )}
 

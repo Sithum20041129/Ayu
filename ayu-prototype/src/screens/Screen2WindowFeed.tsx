@@ -24,7 +24,6 @@ export const Screen2WindowFeed: React.FC = () => {
     state,
     softClaimListing,
     releaseSoftClaim,
-    setKitchenTab,
     setScreen,
     toggleGuideMode,
   } = useAyuStore();
@@ -223,10 +222,10 @@ export const Screen2WindowFeed: React.FC = () => {
           </p>
           <button
             type="button"
-            onClick={() => setKitchenTab('sms')}
+            onClick={() => setScreen(4)}
             className="w-full min-h-[44px] rounded-full bg-hs-teal hover:bg-hs-teal-dark text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer"
           >
-            Open Kitchen SMS Confirmation
+            View Active Delivery
             <ArrowRight className="w-4 h-4" />
           </button>
         </section>

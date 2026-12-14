@@ -36,6 +36,7 @@ export interface DonorDraft {
   estimatedMeals: number;
   elapsedMinutes: number;
   shortenedMinutes: number;
+  baseRemainingOverride?: number;
   cookedBucketId: CookedBucketId;
   heldWarmSince: string;
   halalStatus: HalalStatus;
@@ -206,6 +207,8 @@ interface AyuContextValue {
   prevGuideStep: (screen: ScreenId) => void;
   updateDonorDraft: (patch: Partial<DonorDraft>) => void;
   shortenDonorDraftWindow: (minutes?: number) => void;
+  setDonorDraftWindow: (minutes: number | null) => void;
+  setListingPickupWindow: (listingId: string, minutes: number) => void;
   publishDonorListing: () => boolean;
   cancelDonorListing: (listingId?: string) => void;
   softClaimListing: (listingId: string) => void;
@@ -358,6 +361,46 @@ export const AyuProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
   };
 
+  const setDonorDraftWindow = (minutes: number | null) => {
+    setState((prev) => {
+      if (minutes === null) {
+        return {
+          ...prev,
+          donorDraft: {
+            ...prev.donorDraft,
+            baseRemainingOverride: undefined,
+            shortenedMinutes: 0,
+          },
+        };
+      }
+      const clamped = Math.max(15, Math.min(480, Math.round(minutes)));
+      return {
+        ...prev,
+        donorDraft: {
+          ...prev.donorDraft,
+          baseRemainingOverride: clamped + prev.clockOffsetMinutes,
+          shortenedMinutes: 0,
+        },
+      };
+    });
+  };
+
+  const setListingPickupWindow = (listingId: string, minutes: number) => {
+    const clamped = Math.max(15, Math.min(480, Math.round(minutes)));
+    setState((prev) => ({
+      ...prev,
+      listings: prev.listings.map((item) =>
+        item.id === listingId
+          ? {
+              ...item,
+              baseRemainingOverride: clamped + prev.clockOffsetMinutes,
+              shortenedMinutes: 0,
+            }
+          : item
+      ),
+    }));
+  };
+
   const publishDonorListing = (): boolean => {
     const draft = state.donorDraft;
     const freshness = calculateFreshnessWindow({
@@ -366,6 +409,7 @@ export const AyuProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       elapsedMinutes: draft.elapsedMinutes,
       shortenedMinutes: draft.shortenedMinutes,
       clockOffsetMinutes: state.clockOffsetMinutes,
+      baseRemainingOverride: draft.baseRemainingOverride,
     });
 
     const halalDone = draft.halalStatus !== 'unconfirmed' || draft.halalCertified;
@@ -416,6 +460,7 @@ export const AyuProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       distanceKm: NIMAL_DEFAULT_DRAFT.distanceKm,
       elapsedMinutes: draft.elapsedMinutes,
       shortenedMinutes: draft.shortenedMinutes,
+      baseRemainingOverride: draft.baseRemainingOverride,
       heldWarmSince: draft.heldWarmSince,
       halalCertified: draft.halalStatus === 'halal' || draft.halalCertified,
       allergensConfirmed: draft.allergensConfirmed,
@@ -840,6 +885,8 @@ export const AyuProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       prevGuideStep,
       updateDonorDraft,
       shortenDonorDraftWindow,
+      setDonorDraftWindow,
+      setListingPickupWindow,
       publishDonorListing,
       cancelDonorListing,
       softClaimListing,

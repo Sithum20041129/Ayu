@@ -20,7 +20,7 @@ import {
   Plus,
   PlusCircle,
   QrCode,
-  Scissors,
+  RotateCcw,
   ShieldCheck,
   Snowflake,
   Sparkles,
@@ -120,7 +120,8 @@ export const Screen1DonorPost: React.FC = () => {
   const {
     state,
     updateDonorDraft,
-    shortenDonorDraftWindow,
+    setDonorDraftWindow,
+    setListingPickupWindow,
     publishDonorListing,
     cancelDonorListing,
     setDonorTab,
@@ -227,6 +228,7 @@ export const Screen1DonorPost: React.FC = () => {
     elapsedMinutes: draft.elapsedMinutes,
     shortenedMinutes: draft.shortenedMinutes,
     clockOffsetMinutes: state.clockOffsetMinutes,
+    baseRemainingOverride: draft.baseRemainingOverride,
   });
 
   const bandStyles =
@@ -1077,6 +1079,50 @@ export const Screen1DonorPost: React.FC = () => {
                         </div>
                       )}
 
+                      {/* Manual Safe Pickup Window Adjustment (Open / Claimed) */}
+                      {(status === 'open' || status === 'claimed') && (
+                        <div className="p-3 rounded-xl bg-hs-cream flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-[11px] font-bold text-hs-teal">Safe pickup window</p>
+                            <p className="text-[11px] text-hs-muted countdown">
+                              {liveFreshness.isExpired
+                                ? 'Expired (0m)'
+                                : `${formatMinutesToClock(liveFreshness.remainingMinutes)} remaining`}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setListingPickupWindow(
+                                  listing.id,
+                                  Math.max(15, liveFreshness.remainingMinutes - 15)
+                                )
+                              }
+                              disabled={liveFreshness.remainingMinutes <= 15}
+                              aria-label="Decrease safe pickup window by 15 minutes"
+                              className="w-8 h-8 rounded-full bg-white border border-black/10 hover:bg-black/5 disabled:opacity-40 text-hs-teal flex items-center justify-center transition active:scale-95 cursor-pointer"
+                            >
+                              <Minus className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setListingPickupWindow(
+                                  listing.id,
+                                  Math.min(480, liveFreshness.remainingMinutes + 15)
+                                )
+                              }
+                              disabled={liveFreshness.remainingMinutes >= 480}
+                              aria-label="Increase safe pickup window by 15 minutes"
+                              className="w-8 h-8 rounded-full bg-white border border-black/10 hover:bg-black/5 disabled:opacity-40 text-hs-teal flex items-center justify-center transition active:scale-95 cursor-pointer"
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
                       {/* Action Buttons */}
                       <div className="flex items-center gap-2 pt-1">
                         {status === 'open' && (
@@ -1917,31 +1963,88 @@ export const Screen1DonorPost: React.FC = () => {
               {storages.find((s) => s.id === draft.storage)?.name} · {freshness.ruleSummary}
             </p>
 
-            {/* Reduce-Only Safety Controls */}
-            <div className="flex items-center gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => shortenDonorDraftWindow(30)}
-                disabled={freshness.isExpired}
-                className="flex-1 min-h-[46px] px-3.5 py-2 rounded-full bg-white hover:bg-hs-cream-light disabled:opacity-45 text-hs-teal text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs transition active:scale-95 cursor-pointer"
-              >
-                <Scissors className="w-4 h-4 text-hs-coral shrink-0" />
-                <span>{t.s1ShortenBtn}</span>
-              </button>
+            {/* Manual Safe Pickup Window Controls */}
+            <div className="pt-2 border-t border-black/10 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold text-hs-teal">
+                  Adjust safe pickup window
+                </span>
+                {(draft.baseRemainingOverride !== undefined || draft.shortenedMinutes > 0) && (
+                  <button
+                    type="button"
+                    onClick={() => setDonorDraftWindow(null)}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-hs-muted hover:text-hs-teal transition cursor-pointer"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    Reset to AI
+                  </button>
+                )}
+              </div>
 
-              <button
-                type="button"
-                onClick={() => shortenDonorDraftWindow(15)}
-                disabled={freshness.isExpired}
-                className="min-h-[46px] px-4 py-2 rounded-full bg-white hover:bg-hs-cream-light disabled:opacity-45 text-hs-teal text-xs font-extrabold countdown shadow-xs transition active:scale-95 cursor-pointer"
-              >
-                {t.s1Shorten15Btn}
-              </button>
+              {/* -15m / Current / +15m Stepper */}
+              <div className="flex items-center justify-between gap-2 bg-white rounded-xl p-2 border border-black/10">
+                <button
+                  type="button"
+                  onClick={() => setDonorDraftWindow(Math.max(15, freshness.remainingMinutes - 15))}
+                  disabled={freshness.remainingMinutes <= 15}
+                  className="min-h-[38px] px-3 rounded-lg bg-hs-cream hover:bg-black/10 disabled:opacity-40 text-hs-teal text-xs font-bold inline-flex items-center gap-1 transition active:scale-95 cursor-pointer"
+                >
+                  <Minus className="w-3.5 h-3.5" />
+                  15m
+                </button>
+                <span className="text-sm font-extrabold text-hs-teal countdown">
+                  {freshness.isExpired ? '0m' : formatMinutesToClock(freshness.remainingMinutes)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setDonorDraftWindow(Math.min(480, freshness.remainingMinutes + 15))}
+                  disabled={freshness.remainingMinutes >= 480}
+                  className="min-h-[38px] px-3 rounded-lg bg-hs-cream hover:bg-black/10 disabled:opacity-40 text-hs-teal text-xs font-bold inline-flex items-center gap-1 transition active:scale-95 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  15m
+                </button>
+              </div>
+
+              {/* Smooth Range Slider */}
+              <input
+                type="range"
+                min={15}
+                max={480}
+                step={15}
+                value={Math.max(15, Math.min(480, freshness.remainingMinutes))}
+                onChange={(e) => setDonorDraftWindow(Number(e.target.value))}
+                aria-label="Safe pickup time window in minutes"
+                className="w-full accent-black cursor-pointer"
+              />
+
+              {/* Quick Presets */}
+              <div className="grid grid-cols-5 gap-1.5">
+                {[60, 120, 180, 240, 360].map((mins) => {
+                  const selected = freshness.remainingMinutes === mins;
+                  return (
+                    <button
+                      key={mins}
+                      type="button"
+                      onClick={() => setDonorDraftWindow(mins)}
+                      className={`py-1.5 rounded-lg text-[11px] font-bold countdown transition cursor-pointer ${
+                        selected
+                          ? 'bg-black text-white'
+                          : 'bg-white text-hs-teal border border-black/10 hover:bg-black/5'
+                      }`}
+                    >
+                      {mins / 60}h
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <p className="text-[11px] font-bold text-hs-teal/80 flex items-center gap-1.5">
+            <p className="text-[11px] font-medium text-hs-muted flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4 text-hs-teal shrink-0" />
-              {t.s1AiGuardrailNote}
+              {draft.baseRemainingOverride !== undefined
+                ? 'Manual donor window set. You can reset to the AI estimate anytime.'
+                : t.s1AiGuardrailNote}
             </p>
           </section>
 

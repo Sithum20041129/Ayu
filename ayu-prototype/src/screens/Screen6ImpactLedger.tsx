@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, CameraOff, Check, Lock } from 'lucide-react';
+import { CameraOff, Check, Lock } from 'lucide-react';
 import { ImpactCelebrationIllustration } from '../components/Illustrations';
 import { StepGuideCard } from '../components/StepGuideCard';
 import { useAyuStore } from '../context/AyuStore';
@@ -7,7 +7,7 @@ import { I18N } from '../data/i18n';
 import { calculateFreshnessWindow, selectActiveRecipientHub } from '../engine/aiRules';
 
 export const Screen6ImpactLedger: React.FC = () => {
-  const { state, toggleRestWeek, setKitchenTab, toggleGuideMode } = useAyuStore();
+  const { state, toggleRestWeek, toggleGuideMode } = useAyuStore();
   const t = I18N[state.lang];
 
   const deliveredListing =
@@ -68,16 +68,8 @@ export const Screen6ImpactLedger: React.FC = () => {
 
       {/* Pending Kitchen Confirmation Prompt */}
       {!isVerified && (
-        <div className="p-4 rounded-3xl bg-hs-yellow-soft space-y-3">
+        <div className="p-4 rounded-3xl bg-hs-yellow-soft">
           <p className="text-xs font-bold text-hs-teal leading-relaxed">{t.s6PendingText}</p>
-          <button
-            type="button"
-            onClick={() => setKitchenTab('sms')}
-            className="w-full min-h-[46px] rounded-full bg-hs-coral hover:bg-hs-coral-dark text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs transition active:scale-95 cursor-pointer"
-          >
-            {t.s6OpenSms}
-            <ArrowRight className="w-4 h-4" />
-          </button>
         </div>
       )}
 
