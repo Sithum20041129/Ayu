@@ -4,7 +4,6 @@ import {
   Compass,
   Flame,
   Gift,
-  Hourglass,
   Lock,
   Sparkles,
   Truck,
@@ -13,7 +12,7 @@ import { ScooterHeroIllustration } from '../components/Illustrations';
 import { StepGuideCard } from '../components/StepGuideCard';
 import { useAyuStore } from '../context/AyuStore';
 import { I18N } from '../data/i18n';
-import { formatSecondsToMMSS, rankCorridorListings } from '../engine/aiRules';
+import { rankCorridorListings } from '../engine/aiRules';
 
 export const Screen0VolunteerHome: React.FC = () => {
   const { state, setScreen, toggleGuideMode } = useAyuStore();
@@ -62,17 +61,13 @@ export const Screen0VolunteerHome: React.FC = () => {
         </div>
       </section>
 
-      {/* Active Hold / Delivery Live Banner (Shows Live Ticking Timer!) */}
+      {/* Active Claimed Trip Banner */}
       {activeClaim && (
         <section className="rounded-3xl p-4 bg-hs-yellow-soft space-y-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-extrabold text-hs-teal flex items-center gap-1.5">
-              <Hourglass className="w-4 h-4 text-hs-coral" />
-              {t.vHomeActiveHold} ·{' '}
-              <span className="countdown">{formatSecondsToMMSS(state.claimHoldSeconds)}</span>
-            </span>
-            <span className="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-white text-hs-teal">
-              {t.vHomePenaltyFree}
+              <Truck className="w-4 h-4 text-hs-coral" />
+              Active trip claimed
             </span>
           </div>
           <p className="text-xs font-semibold text-hs-charcoal leading-snug">

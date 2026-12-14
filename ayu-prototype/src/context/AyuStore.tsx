@@ -249,30 +249,6 @@ export const AyuProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [state]);
 
-  // Live 1-second tick for 10:00 Soft-Claim hold timer (ticks across ALL screens whenever active!)
-  useEffect(() => {
-    if (!state.activeClaimId) return;
-    const timer = window.setInterval(() => {
-      setState((prev) => {
-        if (!prev.activeClaimId) return prev;
-        if (prev.claimHoldSeconds <= 1) {
-          // Gracefully release expired soft-claim back to open pool
-          return {
-            ...prev,
-            activeClaimId: null,
-            claimHoldSeconds: 600,
-            listings: prev.listings.map((l) =>
-              l.id === prev.activeClaimId ? { ...l, status: 'open' } : l
-            ),
-            lastStressNotice: '10-minute soft-claim hold ended — pack returned to the pool penalty-free.',
-          };
-        }
-        return { ...prev, claimHoldSeconds: prev.claimHoldSeconds - 1 };
-      });
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [state.activeClaimId]);
-
   const setLang = (lang: Lang) => setState((prev) => ({ ...prev, lang }));
 
   const setDonorTab = (donorTab: DonorTab) =>
